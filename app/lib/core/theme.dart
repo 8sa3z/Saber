@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+
+/// الألوان مستخرجة من شعار العيادة: ذهبي + فحمي على أبيض.
+class AppColors {
+  static const gold = Color(0xFFA8833A); // لون الشعار الأصلي
+  static const goldDeep = Color(0xFF8C6A2A); // نسخة أغمق للنصوص والأزرار (تباين كافٍ على الأبيض)
+  static const goldLight = Color(0xFFD4B26A); // للوضع الليلي
+  static const charcoal = Color(0xFF2A2D33);
+  static const lightBg = Color(0xFFF5F4F1);
+  static const darkBg = Color(0xFF15171B);
+  static const darkSurface = Color(0xFF1F2227);
+
+  static const success = Color(0xFF2E7D4F);
+  static const warning = Color(0xFFB7791F);
+  static const danger = Color(0xFFC0392B);
+  static const info = Color(0xFF0E7490);
+}
+
+class AppTheme {
+  static const _headings = 'Cairo';
+  static const _body = 'Tajawal';
+
+  static ThemeData light() => _build(Brightness.light);
+  static ThemeData dark() => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness b) {
+    final isDark = b == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(seedColor: AppColors.gold, brightness: b).copyWith(
+      primary: isDark ? AppColors.goldLight : AppColors.goldDeep,
+      onPrimary: isDark ? const Color(0xFF241A05) : Colors.white,
+      secondary: isDark ? const Color(0xFFC9CCD3) : AppColors.charcoal,
+      onSecondary: isDark ? AppColors.charcoal : Colors.white,
+      surface: isDark ? AppColors.darkSurface : Colors.white,
+      error: AppColors.danger,
+    );
+
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: b, fontFamily: _body);
+    final text = base.textTheme.copyWith(
+      displaySmall: base.textTheme.displaySmall?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w700),
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w700),
+      headlineSmall: base.textTheme.headlineSmall?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w700),
+      titleLarge: base.textTheme.titleLarge?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w700),
+      titleMedium: base.textTheme.titleMedium?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w600),
+      titleSmall: base.textTheme.titleSmall?.copyWith(fontFamily: _headings, fontWeight: FontWeight.w600),
+      labelLarge: base.textTheme.labelLarge?.copyWith(fontFamily: _body, fontWeight: FontWeight.w700),
+    );
+
+    final radius = BorderRadius.circular(16);
+    return base.copyWith(
+      textTheme: text,
+      scaffoldBackgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+      appBarTheme: AppBarTheme(
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        centerTitle: false,
+        titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface, fontSize: 20),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE8E5DE)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark ? const Color(0xFF262A30) : const Color(0xFFFAF9F7),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFDDD8CE)),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        labelStyle: const TextStyle(fontFamily: _body),
+      ),
+      dialogTheme: DialogThemeData(shape: RoundedRectangleBorder(borderRadius: radius)),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        indicatorColor: scheme.primary.withValues(alpha: 0.16),
+        labelTextStyle: WidgetStateProperty.all(
+          const TextStyle(fontFamily: _body, fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        indicatorColor: scheme.primary.withValues(alpha: 0.16),
+      ),
+      dividerTheme: DividerThemeData(color: isDark ? Colors.white10 : const Color(0xFFEAE6DF), space: 1),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    );
+  }
+}
