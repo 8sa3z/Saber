@@ -6,6 +6,7 @@ import '../features/admin/audit_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/appointments/appointments_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/clinical/session_editor_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/patients/patient_detail_screen.dart';
 import '../features/patients/patient_form_screen.dart';
@@ -72,6 +73,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     builder: (_, s) => PatientFormScreen(patientId: s.pathParameters['id']),
                   ),
+                  GoRoute(
+                    path: 'sessions/new',
+                    redirect: (_, _) => _clinicalOnly(ref),
+                    builder: (_, s) => SessionEditorScreen(patientId: s.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'sessions/:sid',
+                    redirect: (_, _) => _clinicalOnly(ref),
+                    builder: (_, s) =>
+                        SessionEditorScreen(patientId: s.pathParameters['id']!, sessionId: s.pathParameters['sid']),
+                  ),
                 ],
               ),
             ],
@@ -101,3 +113,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// شاشة تسجيل الجلسات للطبيب والمساعد فقط
+String? _clinicalOnly(Ref ref) {
+  final p = ref.read(currentProfileProvider).value;
+  if (p == null) return null;
+  return (p.role == StaffRole.doctor || p.role == StaffRole.assistant) ? null : '/';
+}

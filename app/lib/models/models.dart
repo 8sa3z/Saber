@@ -67,6 +67,8 @@ class Patient {
     this.nextAppointmentAt,
     this.lastVisitAt,
     this.lastNoShowAt,
+    this.sessionsCount = 0,
+    this.adjustmentSessionsCount = 0,
   });
 
   final String id;
@@ -95,16 +97,23 @@ class Patient {
   final DateTime? nextAppointmentAt;
   final DateTime? lastVisitAt;
   final DateTime? lastNoShowAt;
+  final int sessionsCount;
+  final int adjustmentSessionsCount;
 
   bool get isMinor => age != null && age! < 18;
 
-  /// نسبة تقدم العلاج: كل مرحلة 1/8، ومرحلة الشد تتقدم حسب الوقت المنقضي من المدة المتوقعة.
+  /// نسبة تقدم العلاج: كل مرحلة 1/8، ومرحلة الشد تتقدم حسب الجلسات المنجزة والوقت المنقضي
+  /// مقارنة بالمدة المتوقعة (جلسة شد تقريباً كل شهر).
   double get progress {
     var p = (stage - 1) / 8;
-    if (stage == 5 && treatmentStartDate != null && (expectedDurationMonths ?? 0) > 0) {
-      final elapsed = Baghdad.today().difference(treatmentStartDate!).inDays;
-      final expected = expectedDurationMonths! * 30.4;
-      p += (elapsed / expected).clamp(0.0, 1.0) / 8;
+    if (stage == 5 && (expectedDurationMonths ?? 0) > 0) {
+      final bySessions = adjustmentSessionsCount / expectedDurationMonths!;
+      var byTime = 0.0;
+      if (treatmentStartDate != null) {
+        byTime = Baghdad.today().difference(treatmentStartDate!).inDays / (expectedDurationMonths! * 30.4);
+      }
+      final f = bySessions > byTime ? bySessions : byTime;
+      p += f.clamp(0.0, 0.95) / 8;
     } else if (stage == 8) {
       p = 1;
     }
@@ -148,6 +157,8 @@ class Patient {
         : Baghdad.parseInstant(j['next_appointment_at'] as String),
     lastVisitAt: j['last_visit_at'] == null ? null : Baghdad.parseInstant(j['last_visit_at'] as String),
     lastNoShowAt: j['last_no_show_at'] == null ? null : Baghdad.parseInstant(j['last_no_show_at'] as String),
+    sessionsCount: _int(j['sessions_count']),
+    adjustmentSessionsCount: _int(j['adjustment_sessions_count']),
   );
 }
 

@@ -5,7 +5,11 @@ extension Permissions on Profile {
   bool get canEditPatients => role == StaffRole.doctor || role == StaffRole.secretary;
   bool get canManageAppointments => canEditPatients;
   bool get canRecordPayments => canEditPatients;
-  bool get canEditPaymentPlan => canEditPatients;
+
+  /// السكرتارية تُنشئ خطة الدفع، وتعديلها بعد الإنشاء للطبيب فقط
+  bool get canCreatePaymentPlan => canEditPatients;
+  bool get canEditPaymentPlan => isDoctor;
+  bool get canEditClinical => isDoctor || isAssistant;
   bool get canCancelPayments => isDoctor;
   bool get canDeletePatients => isDoctor;
   bool get canViewFinancialTotals => isDoctor;

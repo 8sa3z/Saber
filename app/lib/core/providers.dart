@@ -80,3 +80,4 @@ final appointmentsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTic
 final patientsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
 final paymentsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
 final staffTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
+final sessionsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);

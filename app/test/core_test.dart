@@ -63,7 +63,11 @@ void main() {
         Installment(seq: 2, dueDate: Baghdad.today().add(const Duration(days: 20)), amount: 100000),
       ];
       final v = allocateInstallments(items, 350000);
-      expect(v.map((e) => e.state).toList(), [InstallmentState.paid, InstallmentState.overdue, InstallmentState.upcoming]);
+      expect(v.map((e) => e.state).toList(), [
+        InstallmentState.paid,
+        InstallmentState.overdue,
+        InstallmentState.upcoming,
+      ]);
       expect(v[1].covered, 50000);
     });
   });

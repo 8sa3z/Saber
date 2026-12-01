@@ -46,7 +46,7 @@ class PatientBillingTab extends ConsumerWidget {
                       child: EmptyState(
                         message: 'لم تُحدد خطة دفع لهذا المريض بعد',
                         icon: Icons.request_quote_outlined,
-                        action: profile.canEditPaymentPlan
+                        action: profile.canCreatePaymentPlan
                             ? FilledButton.icon(
                                 onPressed: () => showPaymentPlanDialog(context, patient, null, 0),
                                 icon: const Icon(Icons.add),
