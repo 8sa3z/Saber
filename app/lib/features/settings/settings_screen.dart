@@ -162,6 +162,18 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (profile.isDoctor) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.backup_outlined),
+                      title: const Text('النسخ الاحتياطي والاسترجاع'),
+                      subtitle: const Text('نسخة تلقائية كل ليلة · تنزيل واسترجاع'),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => context.go('/backup'),
+                    ),
+                  ),
+                ],
                 if (profile.canEditSettings) ...[
                   const SizedBox(height: 12),
                   _TemplatesCard(settings: settings['whatsapp'] ?? const {}),

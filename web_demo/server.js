@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v2';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v3';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,21 +21,30 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-v1'); } catch (_) {}
+  for (const v of ['v1', 'v2']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {
     console.warn('IndexedDB غير متاح، البيانات لن تُحفظ بعد إغلاق الصفحة', e);
     db = await PGlite.create({ fsBundle });
   }
-  const ready = await db.query(`select to_regclass('public.patients') is not null as ok`);
+  // جاهزة فقط إذا اكتمل التحميل كاملاً (آخر خطوة تنشئ auth.demo_files)
+  const ready = await db.query(`select to_regclass('auth.demo_files') is not null as ok`);
   if (!ready.rows[0].ok) {
+    const partial = await db.query(`select to_regclass('public.patients') is not null as p`);
+    if (partial.rows[0].p) {
+      // تحميل سابق انقطع بالنص: نمسح ونبدأ من جديد
+      onProgress('إصلاح تحميل سابق غير مكتمل…');
+      await resetDatabase();
+      db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
+    }
     onProgress('إنشاء الجداول وصلاحيات الأمان…');
-    await db.exec(await (await fetch(new URL('./schema.txt', import.meta.url))).text());
+    const schema = await (await fetch(new URL('./schema.txt', import.meta.url))).text();
     onProgress('تحميل البيانات التجريبية…');
     const data = await (await fetch(new URL('./data.txt', import.meta.url))).text();
-    await db.exec(`set session_replication_role = replica;\n${data}\n${shiftDatesSql()}\nset session_replication_role = origin;`);
-    await db.exec(`create table if not exists auth.demo_files (bucket text, path text, mime text, data bytea, primary key (bucket, path))`);
+    // كله بمعاملة وحدة: إما يكتمل أو ما ينحفظ شي
+    await db.exec(`begin;\n${schema}\nset local session_replication_role = replica;\n${data}\n${shiftDatesSql()}\n` +
+      `create table auth.demo_files (bucket text, path text, mime text, data bytea, primary key (bucket, path));\ncommit;`);
   }
   await introspect();
   onProgress('تشغيل التطبيق…');

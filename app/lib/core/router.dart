@@ -6,6 +6,7 @@ import '../features/admin/audit_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/appointments/appointments_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/backup/backup_screen.dart';
 import '../features/finance/finance_screen.dart';
 import '../features/clinical/session_editor_screen.dart';
 import '../features/home/home_screen.dart';
@@ -139,6 +140,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
               ),
             ),
+          ),
+          GoRoute(
+            path: '/backup',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor}),
+            pageBuilder: (_, _) => const NoTransitionPage(child: BackupScreen()),
           ),
           GoRoute(
             path: '/admin/users',

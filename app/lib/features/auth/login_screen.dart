@@ -22,6 +22,13 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   String? _error;
 
+  /// دخول سريع بالنسخة التجريبية فقط
+  Future<void> _demoLogin(String email) async {
+    _email.text = email;
+    _password.text = 'Demo@12345';
+    await _submit();
+  }
+
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -176,6 +183,42 @@ class _LoginScreenState extends State<LoginScreen> {
                                         )
                                       : const Text('تسجيل الدخول'),
                                 ),
+                                if (AppConfig.isDemo) ...[
+                                  const SizedBox(height: 18),
+                                  Row(
+                                    children: [
+                                      const Expanded(child: Divider()),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        child: Text('أو ادخل مباشرة (نسخة تجريبية)', style: t.textTheme.bodySmall),
+                                      ),
+                                      const Expanded(child: Divider()),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      for (final (label, email, icon) in const [
+                                        ('الطبيب', 'doctor@demo.clinic', Icons.medical_services_outlined),
+                                        ('السكرتارية', 'secretary1@demo.clinic', Icons.support_agent),
+                                        ('المساعد', 'assistant1@demo.clinic', Icons.health_and_safety_outlined),
+                                      ]) ...[
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                                            ),
+                                            onPressed: _busy ? null : () => _demoLogin(email),
+                                            child: Column(
+                                              children: [Icon(icon, size: 22), const SizedBox(height: 4), Text(label)],
+                                            ),
+                                          ),
+                                        ),
+                                        if (email != 'assistant1@demo.clinic') const SizedBox(width: 8),
+                                      ],
+                                    ],
+                                  ),
+                                ],
                                 const SizedBox(height: 16),
                                 Text(
                                   'لا يوجد تسجيل حساب من التطبيق. الحسابات يضيفها الطبيب فقط.',

@@ -5,6 +5,9 @@ class AppConfig {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const privacyPolicyUrl = String.fromEnvironment('PRIVACY_URL', defaultValue: 'https://example.com/privacy');
 
+  /// نسخة الموقع التجريبي (قاعدة بيانات داخل المتصفح)
+  static bool get isDemo => supabaseUrl == 'https://demo.clinic.local';
+
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   static const clinicName = 'عيادة الدكتور أحمد عبدالواحد شيخو لتقويم الأسنان';
