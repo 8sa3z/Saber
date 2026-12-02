@@ -23,7 +23,7 @@ String friendlyError(Object e) {
   if (e is PostgrestException) {
     switch (e.code) {
       case '23P01':
-        return 'يوجد موعد آخر في نفس الوقت، اختر وقتاً مختلفاً';
+        return 'تعارض بالبيانات، حاول مرة ثانية';
       case '42501':
         return _isArabic(e.message) ? e.message : 'ليس لديك صلاحية لهذه العملية';
       case '23505':

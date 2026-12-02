@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v4';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v5';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,7 +21,7 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  for (const v of ['v1', 'v2', 'v3']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
+  for (const v of ['v1', 'v2', 'v3', 'v4']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {

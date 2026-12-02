@@ -171,20 +171,6 @@ class _AppointmentFormDialogState extends ConsumerState<AppointmentFormDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              Text('المدة', style: t.textTheme.labelLarge),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final m in const [15, 30, 45, 60, 90])
-                    ChoiceChip(
-                      label: Text('$m دقيقة'),
-                      selected: _minutes == m,
-                      onSelected: (_) => setState(() => _minutes = m),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Text('نوع الموعد', style: t.textTheme.labelLarge),
               const SizedBox(height: 6),
               Wrap(

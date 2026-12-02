@@ -51,10 +51,11 @@ select pg_temp.expect_error($$select cancel_payment((select id from payments lim
 select pg_temp.expect_error($$delete from payments$$, 'secretary delete payment');
 select pg_temp.expect((select count(*) from audit_log) = 0, 'secretary cannot read audit log');
 select pg_temp.expect_error($$select update_setting('security', '{"inactivity_minutes": 99}')$$, 'secretary update settings');
--- منع تضارب المواعيد
+-- أكثر من موعد بنفس الوقت مسموح (المواعيد بدون مدة)
 insert into appointments (patient_id, starts_at, ends_at, type) select id, '2026-12-20 15:00+03', '2026-12-20 15:30+03', 'adjustment' from patients limit 1;
-select pg_temp.expect_error($$insert into appointments (patient_id, starts_at, ends_at) select id, '2026-12-20 15:15+03', '2026-12-20 15:45+03' from patients limit 1$$, 'overlapping appointment');
-insert into appointments (patient_id, starts_at, ends_at, status) select id, '2026-12-20 15:15+03', '2026-12-20 15:45+03', 'cancelled' from patients limit 1;
+insert into appointments (patient_id, starts_at, ends_at) select id, '2026-12-20 15:00+03', '2026-12-20 15:30+03' from patients limit 1;
+select pg_temp.expect((select count(*) from appointments where starts_at = '2026-12-20 15:00+03') = 2, 'two appointments at the same time allowed');
+select pg_temp.expect((select bool_and(ends_at = starts_at + interval '15 min') from appointments), 'end time filled automatically');
 insert into appointments (patient_id, starts_at, ends_at) select id, '2026-12-20 15:30+03', '2026-12-20 16:00+03' from patients limit 1;
 reset role;
 

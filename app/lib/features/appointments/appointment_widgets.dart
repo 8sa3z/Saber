@@ -37,13 +37,7 @@ class AppointmentTile extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(Fmt.time(appt.startsAt), style: t.textTheme.titleSmall),
-                    Text(
-                      '${appt.durationMinutes} د',
-                      style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.outline),
-                    ),
-                  ],
+                  children: [Text(Fmt.time(appt.startsAt), style: t.textTheme.titleSmall)],
                 ),
               ),
               Expanded(
@@ -136,7 +130,7 @@ Future<void> showAppointmentSheet(BuildContext context, WidgetRef ref, Appointme
             children: [
               Text(appt.patientName ?? '', style: t.textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text('${Fmt.dateLong(appt.startsAt)} · ${Fmt.time(appt.startsAt)} – ${Fmt.time(appt.endsAt)}'),
+              Text('${Fmt.dateLong(appt.startsAt)} · الساعة ${Fmt.time(appt.startsAt)}'),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
