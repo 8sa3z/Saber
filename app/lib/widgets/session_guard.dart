@@ -98,11 +98,12 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
   int get _idleMinutes {
     final s = ref.read(settingsProvider).value;
     final v = s?['security']?['inactivity_minutes'];
-    return v is num && v > 0 ? v.toInt() : 15;
+    // 0 = متوقف (الافتراضي): ما يصير خروج تلقائي
+    return v is num && v > 0 ? v.toInt() : 0;
   }
 
   Future<void> _checkIdle() async {
-    if (supa.auth.currentSession == null) return;
+    if (supa.auth.currentSession == null || _idleMinutes == 0) return;
     if (DateTime.now().difference(_lastActivity).inMinutes >= _idleMinutes) {
       await AdminRepo.logEvent('auto_logout', 'خروج تلقائي بعد $_idleMinutes دقيقة من عدم النشاط');
       await Push.stop();

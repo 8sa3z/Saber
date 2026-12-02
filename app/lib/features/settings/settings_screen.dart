@@ -21,7 +21,7 @@ class SettingsScreen extends ConsumerWidget {
     final profile = ref.watch(currentProfileProvider).value!;
     final settings = ref.watch(settingsProvider).value ?? {};
     final mode = ref.watch(themeModeProvider);
-    final idle = (settings['security']?['inactivity_minutes'] as num?)?.toInt() ?? 15;
+    final idle = (settings['security']?['inactivity_minutes'] as num?)?.toInt() ?? 0;
     final narrow = MediaQuery.sizeOf(context).width < 900;
 
     return Scaffold(
@@ -129,22 +129,20 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('تسجيل الخروج التلقائي بعد $idle دقيقة من عدم النشاط'),
+                      Text(
+                        idle == 0
+                            ? 'تسجيل الخروج التلقائي: متوقف (الحساب يبقى مفتوح لحد ما تطلع بنفسك)'
+                            : 'تسجيل الخروج التلقائي بعد $idle دقيقة من عدم النشاط',
+                      ),
                       if (profile.canEditSettings) ...[
-                        Slider(
-                          value: idle.toDouble().clamp(5, 120),
-                          min: 5,
-                          max: 120,
-                          divisions: 23,
-                          label: '$idle دقيقة',
-                          onChanged: null,
-                        ),
+                        const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            for (final m in const [5, 10, 15, 30, 60, 120])
+                            for (final m in const [0, 15, 30, 60, 120, 480])
                               ChoiceChip(
-                                label: Text('$m د'),
+                                label: Text(m == 0 ? 'متوقف' : (m >= 60 ? '${m ~/ 60} ساعة' : '$m د')),
                                 selected: idle == m,
                                 onSelected: (_) async {
                                   await runAction(

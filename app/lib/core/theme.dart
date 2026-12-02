@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// الألوان مستخرجة من شعار العيادة: ذهبي + فحمي على أبيض.
+/// هوية العيادة: تركوازي طبي هادئ + أخضر غامق، على خلفيات فاتحة نظيفة.
+/// (أسماء gold* بقيت كما هي حتى لا تتغير الشاشات؛ قيمها الآن تركوازية)
 class AppColors {
-  static const gold = Color(0xFFA8833A); // لون الشعار الأصلي
-  static const goldDeep = Color(0xFF8C6A2A); // نسخة أغمق للنصوص والأزرار (تباين كافٍ على الأبيض)
-  static const goldLight = Color(0xFFD4B26A); // للوضع الليلي
-  static const goldBright = Color(0xFFD9B969); // ذهبي فاتح على الخلفيات الغامقة
-  static const charcoal = Color(0xFF2A2D33); // لون خلفية الشعار
-  static const charcoalDeep = Color(0xFF1C1E22);
-  static const lightBg = Color(0xFFF6F4EF);
-  static const darkBg = Color(0xFF15171B);
-  static const darkSurface = Color(0xFF1F2227);
+  static const gold = Color(0xFF3E8E89); // لون الشعار الأصلي
+  static const goldDeep = Color(0xFF2F6F6B); // نسخة أغمق للنصوص والأزرار (تباين كافٍ على الأبيض)
+  static const goldLight = Color(0xFF8CC9C3); // للوضع الليلي
+  static const goldBright = Color(0xFFBDDBD1); // ذهبي فاتح على الخلفيات الغامقة
+  static const charcoal = Color(0xFF2F3E3C); // لون خلفية الشعار
+  static const charcoalDeep = Color(0xFF233130);
+  static const lightBg = Color(0xFFEEF4F3);
+  static const darkBg = Color(0xFF151C1B);
+  static const darkSurface = Color(0xFF1E2827);
 
   static const success = Color(0xFF2E7D4F);
   static const warning = Color(0xFFB7791F);
   static const danger = Color(0xFFC0392B);
-  static const info = Color(0xFF0E7490);
+  static const info = Color(0xFF2F8FB5);
 }
 
 class AppTheme {
@@ -68,16 +69,16 @@ class AppTheme {
         color: scheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE8E5DE)),
+          side: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFDCE7E5)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? const Color(0xFF262A30) : const Color(0xFFFAF9F7),
+        fillColor: isDark ? const Color(0xFF262A30) : const Color(0xFFF7FAFA),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFDDD8CE)),
+          borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFC9DCD9)),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       ),
@@ -134,7 +135,7 @@ class AppTheme {
         labelStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w700),
         unselectedLabelStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w500),
       ),
-      dividerTheme: DividerThemeData(color: isDark ? Colors.white10 : const Color(0xFFEAE6DF), space: 1),
+      dividerTheme: DividerThemeData(color: isDark ? Colors.white10 : const Color(0xFFDDE8E6), space: 1),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     );
   }

@@ -48,7 +48,7 @@ class ReceiptPrinter {
       ),
     );
 
-    final gold = PdfColor.fromHex('#8C6A2A');
+    final gold = PdfColor.fromHex('#2F6F6B');
     final content = pw.Directionality(
       textDirection: pw.TextDirection.rtl,
       child: pw.Column(

@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: RadialGradient(
             center: Alignment(0, -0.75),
             radius: 1.3,
-            colors: [Color(0xFF3A3528), AppColors.charcoal, AppColors.charcoalDeep],
+            colors: [Color(0xFF2F4A47), AppColors.charcoal, AppColors.charcoalDeep],
             stops: [0, 0.45, 1],
           ),
         ),

@@ -4,8 +4,10 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#8C6A2A",
-    "description": "نظام إدارة داخلي للكادر الطبي فقط", "lang": "ar", "dir": "rtl",
+    "theme_color": "#2F6F6B",
+    "description": "نظام إدارة داخلي للكادر الطبي فقط",
+    "lang": "ar",
+    "dir": "rtl",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

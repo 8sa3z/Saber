@@ -9,7 +9,7 @@ class PdfKit {
   static pw.Font? bold;
   static pw.Font? heading;
   static pw.MemoryImage? logo;
-  static final gold = PdfColor.fromHex('#8C6A2A');
+  static final gold = PdfColor.fromHex('#2F6F6B');
 
   static Future<void> load() async {
     regular ??= pw.Font.ttf(await rootBundle.load('assets/fonts/pdf/Tajawal-400-pdf.ttf'));
