@@ -10,6 +10,12 @@ class AppConfig {
 
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
+  /// رابط التطبيق على الويب (لروابط المرضى)
+  static const portalBaseUrl = String.fromEnvironment(
+    'PORTAL_BASE_URL',
+    defaultValue: 'https://8sa3z.github.io/Saber/',
+  );
+
   static const clinicName = 'عيادة الدكتور أحمد عبدالواحد شيخو لتقويم الأسنان';
   static const clinicShortName = 'عيادة د. أحمد شيخو';
 }

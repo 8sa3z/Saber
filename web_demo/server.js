@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v9';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v10';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,7 +21,7 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {
@@ -483,6 +483,17 @@ async function storage(req, url, claims, device) {
       // صور البيانات التجريبية: ملف واحد منشور مع الصفحة يحوي كل الصور
       const media = await loadSeedMedia();
       const b64 = media[key];
+      if (!b64) return json(404, { error: 'not found' });
+      return new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg' } });
+    }
+    // تنزيل مباشر بصلاحية المستخدم (storage.download)
+    if (req.method === 'GET' && (m = p.match(/^\/object\/(?:authenticated\/)?([^/]+)\/(.+)$/)) && !p.startsWith('/object/sign/') && !p.startsWith('/object/public/')) {
+      const bucket = m[1], name = decodeURIComponent(m[2]);
+      if (!(await canRead(bucket, name))) return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      const r = await db.query(`select mime, data from auth.demo_files where bucket = $1 and path = $2`, [bucket, name]);
+      if (r.rows[0]) return new Response(r.rows[0].data, { headers: { 'content-type': r.rows[0].mime } });
+      const media = await loadSeedMedia();
+      const b64 = media[`${bucket}/${name}`];
       if (!b64) return json(404, { error: 'not found' });
       return new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg' } });
     }

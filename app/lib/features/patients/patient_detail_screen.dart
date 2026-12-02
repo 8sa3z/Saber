@@ -13,6 +13,7 @@ import '../appointments/appointment_form.dart';
 import '../appointments/appointment_widgets.dart';
 import '../clinical/clinical_tab.dart';
 import '../media/media_tab.dart';
+import '../portal/portal_screen.dart';
 import '../quotes/quotes.dart';
 import '../payments/patient_billing_tab.dart';
 
@@ -49,11 +50,17 @@ class PatientDetailScreen extends ConsumerWidget {
                   tooltip: 'خيارات',
                   onSelected: (v) => switch (v) {
                     'quote' => showNewQuoteDialog(context, ref, p),
+                    'portal' => showPortalLinkSheet(context, p),
                     'archive' => finishPatientFile(context, p),
                     'unarchive' => reopenPatientFile(context, p),
                     _ => deletePatientFile(context, p),
                   },
                   itemBuilder: (_) => [
+                    if (!p.isArchived)
+                      const PopupMenuItem(
+                        value: 'portal',
+                        child: ListTile(leading: Icon(Icons.link), title: Text('رابط المريض')),
+                      ),
                     if (profile.isDoctor)
                       const PopupMenuItem(
                         value: 'quote',

@@ -6,6 +6,7 @@ import '../../data/media_repo.dart';
 import '../../models/media.dart';
 import '../../widgets/common.dart';
 import 'media_widgets.dart';
+import 'social_collage.dart';
 
 enum CompareMode { sideBySide, slider }
 
@@ -71,8 +72,21 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(patientMediaProvider(widget.patientId));
+    // نحدد الصورتين قبل بناء شريط العنوان حتى يظهر زر «صورة للنشر»
+    final loaded = async.value;
+    if (loaded != null && loaded.length >= 2) _initDefaults(loaded);
     return Scaffold(
-      appBar: AppBar(title: const Text('مقارنة قبل / بعد')),
+      appBar: AppBar(
+        title: const Text('مقارنة قبل / بعد'),
+        actions: [
+          if (_before != null && _after != null)
+            TextButton.icon(
+              onPressed: () => showSocialCollage(context, _before!, _after!),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text('صورة للنشر'),
+            ),
+        ],
+      ),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(error: e),

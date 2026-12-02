@@ -22,6 +22,17 @@ class SignatureController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void start(Offset p) {
+    strokes.add([p]);
+    notifyListeners();
+  }
+
+  void extend(Offset p) {
+    if (strokes.isEmpty) return start(p);
+    strokes.last.add(p);
+    notifyListeners();
+  }
+
   /// صورة التوقيع بخلفية شفافة وبدقة مضاعفة
   Future<Uint8List?> toPng({double scale = 2}) async {
     if (isEmpty || size.isEmpty) return null;
@@ -91,14 +102,8 @@ class _SignaturePadState extends State<SignaturePad> {
                   child: Text('وقّع هنا', style: TextStyle(color: Colors.black38, fontSize: 18)),
                 ),
               GestureDetector(
-                onPanStart: (d) {
-                  c.strokes.add([d.localPosition]);
-                  setState(() {});
-                },
-                onPanUpdate: (d) {
-                  c.strokes.last.add(d.localPosition);
-                  setState(() {});
-                },
+                onPanStart: (d) => c.start(d.localPosition),
+                onPanUpdate: (d) => c.extend(d.localPosition),
                 child: CustomPaint(painter: _Painter(c.strokes), size: Size.infinite),
               ),
             ],

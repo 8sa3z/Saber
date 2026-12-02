@@ -13,6 +13,7 @@ import '../features/home/home_screen.dart';
 import '../features/reminders/reminders_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/patients/patient_detail_screen.dart';
+import '../features/portal/portal_screen.dart';
 import '../features/patients/patient_form_screen.dart';
 import '../features/patients/patients_screen.dart';
 import '../features/payments/payments_screen.dart';
@@ -39,6 +40,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
       final loc = state.matchedLocation;
+      // رابط المريض العام: يفتح بدون تسجيل دخول
+      if (loc.startsWith('/p/')) return null;
       final atLogin = loc == '/login';
       if (session == null) return atLogin ? null : '/login';
       final profileAsync = ref.read(currentProfileProvider);
@@ -53,6 +56,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/p/:token',
+        builder: (_, s) => PortalScreen(token: s.pathParameters['token']!),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
         routes: [
