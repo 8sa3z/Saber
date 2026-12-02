@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1097192404939",
+    "project_id": "saber-8929b",
+    "storage_bucket": "saber-8929b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1097192404939:android:b642d5f07667302cda684e",
+        "android_client_info": {
+          "package_name": "com.drahmed"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpn_0CqJ7vgrfJwkBWKSoJgRBZyvwrajI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1097192404939:android:d9ae2a8f08d80bb8da684e",
+        "android_client_info": {
+          "package_name": "iq.drahmed.ortho"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpn_0CqJ7vgrfJwkBWKSoJgRBZyvwrajI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

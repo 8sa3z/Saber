@@ -1,4 +1,4 @@
-package iq.drahmed.dr_ahmed_ortho
+package iq.drahmed.ortho
 
 import io.flutter.embedding.android.FlutterActivity
 
