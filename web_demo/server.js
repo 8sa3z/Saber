@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v5';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v6';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,7 +21,7 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  for (const v of ['v1', 'v2', 'v3', 'v4']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {
@@ -269,6 +269,11 @@ async function rest(req, url, claims, device) {
         const idx = f.argnames.indexOf(k);
         if (idx < 0) throw Object.assign(new Error(`وسيط غير معروف ${k}`), { code: 'PGRST202' });
         const type = f.argtypes[idx];
+        // مصفوفة لوسيط من نوع مصفوفة (مثل smallint[]) → صيغة Postgres {a,b}
+        if (Array.isArray(v) && type.endsWith('[]')) {
+          const arr = '{' + v.map((x) => x === null ? 'NULL' : '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + '}';
+          return `${qi(k)} => ${lit(arr)}::${type}`;
+        }
         return `${qi(k)} => ${lit(v === null ? null : typeof v === 'object' ? JSON.stringify(v) : v)}::${type}`;
       }).join(', ');
       const call = `public.${qi(name)}(${args})`;

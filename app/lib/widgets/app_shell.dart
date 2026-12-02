@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
+import '../features/settings/stages_screen.dart';
 import 'common.dart';
 import 'global_search.dart';
 import 'notification_bell.dart';
@@ -83,6 +84,8 @@ class AppShell extends ConsumerWidget {
             : const LoadingView(),
       );
     }
+    // مراحل العلاج من قاعدة البيانات (تحدّث القائمة المشتركة بكل الشاشات)
+    ref.watch(stagesProvider);
     final items = navItems.where((n) => n.allowed(profile.role)).toList();
     final wide = MediaQuery.sizeOf(context).width >= 900;
 

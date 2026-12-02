@@ -45,22 +45,34 @@ class PatientDetailScreen extends ConsumerWidget {
                 ),
               if (profile.canEditPatients)
                 PopupMenuButton<String>(
-                  onSelected: (v) async {
-                    if (v == 'archive') {
-                      final ok = await confirmDialog(
-                        context,
-                        p.isArchived ? 'إلغاء الأرشفة' : 'أرشفة المريض',
-                        p.isArchived
-                            ? 'إرجاع المريض لقائمة المرضى النشطين؟'
-                            : 'سيختفي المريض من القائمة الرئيسية ويبقى ملفه محفوظاً.',
-                      );
-                      if (ok && context.mounted) {
-                        await runAction(context, () => PatientsRepo.setArchived(p.id, !p.isArchived), success: 'تم');
-                      }
-                    }
+                  tooltip: 'خيارات',
+                  onSelected: (v) => switch (v) {
+                    'archive' => finishPatientFile(context, p),
+                    'unarchive' => reopenPatientFile(context, p),
+                    _ => deletePatientFile(context, p),
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(value: 'archive', child: Text(p.isArchived ? 'إلغاء الأرشفة' : 'أرشفة المريض')),
+                    if (!p.isArchived)
+                      const PopupMenuItem(
+                        value: 'archive',
+                        child: ListTile(leading: Icon(Icons.task_alt), title: Text('إنهاء ملف المريض')),
+                      )
+                    else
+                      const PopupMenuItem(
+                        value: 'unarchive',
+                        child: ListTile(
+                          leading: Icon(Icons.unarchive_outlined),
+                          title: Text('إرجاع الملف للمرضى الحاليين'),
+                        ),
+                      ),
+                    if (profile.canDeletePatients)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(Icons.delete_forever_outlined, color: Colors.red),
+                          title: Text('حذف المريض نهائياً', style: TextStyle(color: Colors.red)),
+                        ),
+                      ),
                   ],
                 ),
             ],
@@ -136,7 +148,7 @@ class _InfoTab extends ConsumerWidget {
                                     'ملف رقم ${p.fileNo}',
                                     p.gender.label,
                                     if (p.age != null) '${p.age} سنة',
-                                    if (p.isArchived) 'مؤرشف',
+                                    if (p.isArchived) 'ملف منتهي',
                                   ].join(' · '),
                                   style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
                                 ),
@@ -203,6 +215,20 @@ class _InfoTab extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (p.isArchived) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: t.colorScheme.secondaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.task_alt),
+                    title: const Text('ملف منتهي'),
+                    subtitle: const Text('ما يطلع بقائمة المرضى ولا بالتذكيرات'),
+                    trailing: profile.canEditPatients
+                        ? TextButton(onPressed: () => reopenPatientFile(context, p), child: const Text('إرجاع'))
+                        : null,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               SectionCard(
                 title: 'مرحلة العلاج',
@@ -219,9 +245,7 @@ class _InfoTab extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Expanded(
-                          child: Text('${p.stage}. ${TreatmentStage.name(p.stage)}', style: t.textTheme.titleSmall),
-                        ),
+                        Expanded(child: Text(TreatmentStage.label(p.stage), style: t.textTheme.titleSmall)),
                         Text(
                           '${(p.progress * 100).round()}%',
                           style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary),
@@ -235,6 +259,17 @@ class _InfoTab extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     _StageStepper(current: p.stage),
+                    if (TreatmentStage.isFinal(p.stage) && !p.isArchived && profile.canEditPatients) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: OutlinedButton.icon(
+                          onPressed: () => finishPatientFile(context, p),
+                          icon: const Icon(Icons.task_alt),
+                          label: const Text('العلاج خلص؟ إنهاء ملف المريض'),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -292,13 +327,16 @@ class _InfoTab extends ConsumerWidget {
       builder: (c) => SimpleDialog(
         title: const Text('تغيير مرحلة العلاج'),
         children: [
-          for (var i = 1; i <= 8; i++)
+          for (final st in TreatmentStage.active)
             ListTile(
-              leading: CircleAvatar(radius: 14, child: Text('$i', style: const TextStyle(fontSize: 13))),
-              title: Text(TreatmentStage.name(i)),
-              selected: i == p.stage,
-              trailing: i == p.stage ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.pop(c, i),
+              leading: CircleAvatar(
+                radius: 14,
+                child: Text('${TreatmentStage.position(st.id)}', style: const TextStyle(fontSize: 13)),
+              ),
+              title: Text(st.name),
+              selected: st.id == p.stage,
+              trailing: st.id == p.stage ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(c, st.id),
             ),
         ],
       ),
@@ -315,19 +353,20 @@ class _StageStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final currentPos = TreatmentStage.position(current);
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
-        for (var i = 1; i <= 8; i++)
+        for (final (i, st) in TreatmentStage.active.indexed.map((e) => (e.$1 + 1, e.$2)))
           Tooltip(
-            message: TreatmentStage.name(i),
+            message: st.name,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: i < current
+                color: i < currentPos
                     ? t.colorScheme.primary.withValues(alpha: 0.15)
-                    : i == current
+                    : i == currentPos
                     ? t.colorScheme.primary
                     : t.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
@@ -335,14 +374,14 @@ class _StageStepper extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (i < current) Icon(Icons.check, size: 14, color: t.colorScheme.primary),
-                  if (i < current) const SizedBox(width: 4),
+                  if (i < currentPos) Icon(Icons.check, size: 14, color: t.colorScheme.primary),
+                  if (i < currentPos) const SizedBox(width: 4),
                   Text(
-                    MediaQuery.sizeOf(context).width < 600 && i != current ? '$i' : '$i. ${TreatmentStage.name(i)}',
+                    MediaQuery.sizeOf(context).width < 600 && i != currentPos ? '$i' : '$i. ${st.name}',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
-                      color: i == current ? t.colorScheme.onPrimary : null,
+                      fontWeight: i == currentPos ? FontWeight.w700 : FontWeight.w500,
+                      color: i == currentPos ? t.colorScheme.onPrimary : null,
                     ),
                   ),
                 ],
@@ -413,4 +452,82 @@ class _AppointmentsTab extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// إنهاء ملف المريض (بعد ما يخلص علاجه)
+Future<void> finishPatientFile(BuildContext context, Patient p) async {
+  final reason = TextEditingController(text: 'انتهى العلاج');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.task_alt, size: 36),
+      title: Text('إنهاء ملف ${p.fullName}'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'المريض يختفي من قائمة المرضى والتذكيرات، ومواعيده القادمة تنلغي. '
+              'ملفه وصوره ودفعاته تبقى محفوظة، وتكدر ترجعه بأي وقت من «الملفات المنتهية».',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reason,
+              decoration: const InputDecoration(labelText: 'السبب (اختياري)'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إنهاء الملف')),
+      ],
+    ),
+  );
+  final text = reason.text;
+  reason.dispose();
+  if (ok == true && context.mounted) {
+    await runAction(context, () => PatientsRepo.archive(p.id, text), success: 'تم إنهاء الملف');
+  }
+}
+
+Future<void> reopenPatientFile(BuildContext context, Patient p) async {
+  final ok = await confirmDialog(
+    context,
+    'إرجاع الملف',
+    'يرجع ${p.fullName} لقائمة المرضى الحاليين؟',
+    confirm: 'إرجاع',
+  );
+  if (ok && context.mounted) await runAction(context, () => PatientsRepo.unarchive(p.id), success: 'رجع الملف');
+}
+
+/// حذف نهائي: للطبيب فقط، ولمن ما عنده دفعات
+Future<void> deletePatientFile(BuildContext context, Patient p) async {
+  if (p.paid > 0) {
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.info_outline, size: 36),
+        title: const Text('ما ينحذف'),
+        content: const Text(
+          'المريض عنده دفعات مسجلة، وحذفه يخرب حسابات الصندوق والتقارير. '
+          'استخدم «إنهاء ملف المريض» حتى يختفي من القوائم ويبقى محفوظ.',
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+      ),
+    );
+    return;
+  }
+  final ok = await confirmDialog(
+    context,
+    'حذف ${p.fullName} نهائياً',
+    'ينحذف الملف وكل المواعيد والجلسات والصور، وما يرجع أبداً.',
+    confirm: 'حذف نهائي',
+    danger: true,
+  );
+  if (!ok || !context.mounted) return;
+  final done = await runAction(context, () => PatientsRepo.deletePermanently(p.id), success: 'انحذف الملف');
+  if (done && context.mounted) context.go('/patients');
 }

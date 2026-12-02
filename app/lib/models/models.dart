@@ -105,16 +105,19 @@ class Patient {
   /// نسبة تقدم العلاج: كل مرحلة 1/8، ومرحلة الشد تتقدم حسب الجلسات المنجزة والوقت المنقضي
   /// مقارنة بالمدة المتوقعة (جلسة شد تقريباً كل شهر).
   double get progress {
-    var p = (stage - 1) / 8;
-    if (stage == 5 && (expectedDurationMonths ?? 0) > 0) {
+    final n = TreatmentStage.count;
+    final pos = TreatmentStage.position(stage);
+    if (n == 0 || pos == 0) return 0;
+    var p = (pos - 1) / n;
+    if (TreatmentStage.isAdjustment(stage) && (expectedDurationMonths ?? 0) > 0) {
       final bySessions = adjustmentSessionsCount / expectedDurationMonths!;
       var byTime = 0.0;
       if (treatmentStartDate != null) {
         byTime = Baghdad.today().difference(treatmentStartDate!).inDays / (expectedDurationMonths! * 30.4);
       }
       final f = bySessions > byTime ? bySessions : byTime;
-      p += f.clamp(0.0, 0.95) / 8;
-    } else if (stage == 8) {
+      p += f.clamp(0.0, 0.95) / n;
+    } else if (TreatmentStage.isFinal(stage)) {
       p = 1;
     }
     return p.clamp(0.0, 1.0);
@@ -124,7 +127,7 @@ class Patient {
   bool get missedWithoutRebook =>
       lastNoShowAt != null && nextAppointmentAt == null && (lastVisitAt == null || lastNoShowAt!.isAfter(lastVisitAt!));
 
-  bool get hasNoUpcoming => nextAppointmentAt == null && stage < 8;
+  bool get hasNoUpcoming => nextAppointmentAt == null && !TreatmentStage.isFinal(stage) && !isArchived;
 
   factory Patient.fromJson(Map<String, dynamic> j) => Patient(
     id: j['id'] as String,

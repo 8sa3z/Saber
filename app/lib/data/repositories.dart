@@ -65,7 +65,8 @@ final patientsProvider = FutureProvider.autoDispose.family<List<Patient>, Patien
   ref.watch(appointmentsTickProvider);
   ref.watch(paymentsTickProvider);
   var q = supa.from('patient_overview').select();
-  if (!f.includeArchived) q = q.eq('is_archived', false);
+  // «الملفات المنتهية» تعرض المنتهين فقط، وغير ذلك المرضى الحاليين فقط
+  q = q.eq('is_archived', f.includeArchived);
   final term = _escapeLike(Fmt.toWesternDigits(f.query));
   if (term.isNotEmpty) {
     final digits = term.replaceAll(RegExp(r'[^0-9]'), '');
@@ -103,8 +104,29 @@ class PatientsRepo {
 
   static Future<void> setStage(String id, int stage) => supa.from('patients').update({'stage': stage}).eq('id', id);
 
-  static Future<void> setArchived(String id, bool archived) =>
-      supa.from('patients').update({'is_archived': archived}).eq('id', id);
+  static Future<void> setArchived(String id, bool archived) => archived ? archive(id) : unarchive(id);
+
+  /// إنهاء ملف المريض: يختفي من القوائم والتذكيرات وتنلغي مواعيده القادمة، ويكدر يرجع
+  static Future<void> archive(String id, [String? reason]) =>
+      supa.rpc('archive_patient', params: {'p_id': id, 'p_reason': reason});
+
+  static Future<void> unarchive(String id) => supa.rpc('unarchive_patient', params: {'p_id': id});
+
+  /// حذف نهائي (للطبيب، ولمن ما عنده دفعات): يمسح صوره من التخزين ثم الملف
+  static Future<void> deletePermanently(String id) async {
+    final media = await supa.from('patient_media').select('storage_path, thumb_path').eq('patient_id', id);
+    final paths = <String>[
+      for (final m in media) ...[m['storage_path'] as String, ?(m['thumb_path'] as String?)],
+    ];
+    await supa.rpc('delete_patient', params: {'p_id': id});
+    if (paths.isNotEmpty) {
+      try {
+        await supa.storage.from('patient-media').remove(paths);
+      } catch (_) {
+        // الملف انحذف؛ الصور المتبقية بالتخزين ما تبين لأحد
+      }
+    }
+  }
 
   static Future<List<Patient>> search(String term, {int limit = 20}) async {
     final t = _escapeLike(Fmt.toWesternDigits(term));

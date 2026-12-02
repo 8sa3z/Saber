@@ -167,10 +167,10 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'المرحلة', isDense: true),
                       items: [
-                        for (var i = 1; i <= 8; i++)
+                        for (final st in TreatmentStage.optionsFor(_stage))
                           DropdownMenuItem(
-                            value: i,
-                            child: Text('$i. ${TreatmentStage.name(i)}', overflow: TextOverflow.ellipsis),
+                            value: st.id,
+                            child: Text(TreatmentStage.label(st.id), overflow: TextOverflow.ellipsis),
                           ),
                       ],
                       onChanged: _busy ? null : (v) => setState(() => _stage = v ?? _stage),

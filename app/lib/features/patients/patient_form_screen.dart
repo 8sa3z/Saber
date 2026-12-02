@@ -29,7 +29,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
   ApplianceType? _appliance;
   JawType? _jaw;
   DateTime? _startDate;
-  int _stage = 1;
+  int _stage = TreatmentStage.firstId;
   bool _loaded = false;
   bool _busy = false;
 
@@ -302,10 +302,10 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                           initialValue: _stage,
                           decoration: const InputDecoration(labelText: 'مرحلة العلاج'),
                           items: [
-                            for (var i = 1; i <= 8; i++)
-                              DropdownMenuItem(value: i, child: Text('$i. ${TreatmentStage.name(i)}')),
+                            for (final s in TreatmentStage.optionsFor(_stage))
+                              DropdownMenuItem(value: s.id, child: Text(TreatmentStage.label(s.id))),
                           ],
-                          onChanged: (v) => setState(() => _stage = v ?? 1),
+                          onChanged: (v) => setState(() => _stage = v ?? _stage),
                         ),
                       ],
                     ),

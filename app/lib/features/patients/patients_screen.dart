@@ -85,7 +85,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                     label: 'المرحلة',
                     value: _filter.stage,
                     display: (v) => TreatmentStage.name(v),
-                    items: List.generate(8, (i) => i + 1),
+                    items: [for (final s in TreatmentStage.active) s.id],
                     onChanged: (v) => setState(() => _filter = _filter.copyWith(stage: () => v)),
                   ),
                   const SizedBox(width: 8),
@@ -119,7 +119,8 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                   ),
                   const SizedBox(width: 8),
                   FilterChip(
-                    label: const Text('المؤرشفون'),
+                    avatar: const Icon(Icons.task_alt, size: 18),
+                    label: const Text('الملفات المنتهية'),
                     selected: _filter.includeArchived,
                     onSelected: (s) => setState(() => _filter = _filter.copyWith(includeArchived: s)),
                   ),

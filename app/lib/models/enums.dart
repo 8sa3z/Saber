@@ -43,18 +43,69 @@ enum JawType {
 }
 
 /// مراحل التقويم الثمانية
+/// مرحلة علاج (من جدول treatment_stages — الطبيب يضيف ويرتب من الإعدادات)
+class StageInfo {
+  const StageInfo(this.id, this.name, this.order, {this.kind = 'normal', this.active = true});
+  final int id;
+  final String name;
+  final int order;
+  final String kind; // normal · adjustment (جلسات الشد) · final (آخر مرحلة)
+  final bool active;
+
+  factory StageInfo.fromJson(Map<String, dynamic> j) => StageInfo(
+    (j['id'] as num).toInt(),
+    j['name'] as String,
+    (j['sort_order'] as num).toInt(),
+    kind: j['kind'] as String? ?? 'normal',
+    active: j['is_active'] as bool? ?? true,
+  );
+}
+
+/// قائمة المراحل الحالية (تتحدث من قاعدة البيانات بعد الدخول، وقبلها القيم الافتراضية)
 class TreatmentStage {
-  static const names = [
-    'استشارة وفحص',
-    'الطبعات والأشعة والصور',
-    'خطة العلاج والموافقة',
-    'تركيب التقويم',
-    'جلسات الشد والمتابعة',
-    'فك التقويم',
-    'تركيب المثبت',
-    'متابعة ما بعد العلاج',
+  static const _defaults = <StageInfo>[
+    StageInfo(1, 'استشارة وفحص', 1),
+    StageInfo(2, 'الطبعات والأشعة والصور', 2),
+    StageInfo(3, 'خطة العلاج والموافقة', 3),
+    StageInfo(4, 'تركيب التقويم', 4),
+    StageInfo(5, 'جلسات الشد والمتابعة', 5, kind: 'adjustment'),
+    StageInfo(6, 'فك التقويم', 6),
+    StageInfo(7, 'تركيب المثبت', 7),
+    StageInfo(8, 'متابعة ما بعد العلاج', 8, kind: 'final'),
   ];
-  static String name(int stage) => names[(stage - 1).clamp(0, 7)];
+  static List<StageInfo> _all = _defaults;
+
+  static void update(List<StageInfo> stages) {
+    if (stages.isEmpty) return;
+    _all = [...stages]..sort((a, b) => a.order.compareTo(b.order));
+  }
+
+  static List<StageInfo> get all => _all;
+  static List<StageInfo> get active => _all.where((s) => s.active).toList();
+  static int get count => active.length;
+  static StageInfo? byId(int id) => _all.where((s) => s.id == id).firstOrNull;
+
+  /// المراحل المتاحة للاختيار + المرحلة الحالية حتى لو موقوفة
+  static List<StageInfo> optionsFor(int? current) {
+    final list = active;
+    final cur = current == null ? null : byId(current);
+    if (cur != null && !cur.active) list.add(cur);
+    return list;
+  }
+
+  static String name(int id) => byId(id)?.name ?? 'مرحلة محذوفة';
+
+  /// رقم المرحلة بالترتيب الحالي (1 = أول مرحلة)، صفر إذا موقوفة
+  static int position(int id) => active.indexWhere((s) => s.id == id) + 1;
+
+  static String label(int id) {
+    final p = position(id);
+    return p == 0 ? name(id) : '$p. ${name(id)}';
+  }
+
+  static bool isFinal(int id) => byId(id)?.kind == 'final';
+  static bool isAdjustment(int id) => byId(id)?.kind == 'adjustment';
+  static int get firstId => active.isEmpty ? 1 : active.first.id;
 }
 
 enum AppointmentType {

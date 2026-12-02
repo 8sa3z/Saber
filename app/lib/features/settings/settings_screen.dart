@@ -171,6 +171,16 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go('/backup'),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.timeline),
+                      title: const Text('مراحل العلاج'),
+                      subtitle: const Text('إضافة مراحل وترتيبها حسب تسلسل العلاج بعيادتك'),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => context.go('/settings/stages'),
+                    ),
+                  ),
                 ],
                 if (profile.canEditSettings) ...[
                   const SizedBox(height: 12),

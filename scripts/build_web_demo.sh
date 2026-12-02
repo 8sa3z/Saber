@@ -38,7 +38,7 @@ cp "$PGLITE_DIST"/pglite.data backend/pglite/pglite-fs.wasm
 
 # البيانات من قاعدة التطوير (مع إزالة صفوف الهجرات الافتراضية أولاً)
 {
-  echo "delete from public.audit_log; truncate public.app_settings, public.accounts, public.expense_categories, public.procedure_types, public.inventory_categories cascade;"
+  echo "delete from public.audit_log; truncate public.app_settings, public.accounts, public.expense_categories, public.procedure_types, public.inventory_categories, public.treatment_stages cascade;"
   psql "$PGURI" -tA -c "select format('insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data, banned_until) values (%L, %L, %L, %L, %L);', id, email, raw_app_meta_data, raw_user_meta_data, banned_until) from auth.users"
   pg_dump "$PGURI" --data-only --schema=public --inserts --rows-per-insert=200 --no-owner --no-privileges \
     | sed -E '/^SET /d; /^SELECT pg_catalog.set_config/d; /^--/d; /^$/d; /^\\/d'

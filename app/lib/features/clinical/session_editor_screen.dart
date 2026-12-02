@@ -138,7 +138,13 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
       _privateNote.text = e.privateNote ?? '';
     } else {
       _date = Baghdad.today();
-      _stage = widget.patient.stage < 4 ? widget.patient.stage : (widget.patient.stage == 4 ? 5 : widget.patient.stage);
+      // بعد تركيب التقويم تبدي جلسات الشد تلقائياً، وغير ذلك نفس مرحلة المريض الحالية
+      final cur = widget.patient.stage;
+      final pos = TreatmentStage.position(cur);
+      final next = pos > 0 && pos < TreatmentStage.count ? TreatmentStage.active[pos] : null;
+      _stage = next != null && next.kind == 'adjustment' && !TreatmentStage.isAdjustment(cur) && pos >= 2
+          ? next.id
+          : cur;
       _doctorId = me.isDoctor ? me.id : (doctors.isNotEmpty ? doctors.first.id : null);
       _assistantId = me.isAssistant ? me.id : null;
       // نسخ السلك والمطاط من الجلسة السابقة (غالباً لا تتغير)
@@ -381,10 +387,10 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
                               isExpanded: true,
                               decoration: const InputDecoration(labelText: 'المرحلة'),
                               items: [
-                                for (var i = 1; i <= 8; i++)
+                                for (final st in TreatmentStage.optionsFor(_stage))
                                   DropdownMenuItem(
-                                    value: i,
-                                    child: Text('$i. ${TreatmentStage.name(i)}', overflow: TextOverflow.ellipsis),
+                                    value: st.id,
+                                    child: Text(TreatmentStage.label(st.id), overflow: TextOverflow.ellipsis),
                                   ),
                               ],
                               onChanged: (v) => setState(() => _stage = v ?? _stage),

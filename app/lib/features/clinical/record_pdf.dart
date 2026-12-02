@@ -98,7 +98,7 @@ class RecordPdf {
           if ((p.medicalNotes ?? '').isNotEmpty) kv('ملاحظات طبية', p.medicalNotes!),
           kv('نوع التقويم', '${p.applianceType?.label ?? '—'} · الفك: ${p.jaw?.label ?? '—'}'),
           kv('بدء العلاج', p.treatmentStartDate == null ? '—' : Fmt.date(p.treatmentStartDate!)),
-          kv('المرحلة الحالية', '${p.stage}. ${TreatmentStage.name(p.stage)} (${(p.progress * 100).round()}%)'),
+          kv('المرحلة الحالية', '${TreatmentStage.label(p.stage)} (${(p.progress * 100).round()}%)'),
           kv('عدد الجلسات', '${asc.length}'),
           section('حالة الأسنان الحالية'),
           if (byStatus.isEmpty)
