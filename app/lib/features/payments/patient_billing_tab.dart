@@ -219,55 +219,69 @@ class PaymentTile extends ConsumerWidget {
         ].where((s) => s.isNotEmpty).join(' · '),
       ),
       onTap: onTapPatient,
-      trailing: PopupMenuButton<String>(
-        tooltip: 'خيارات',
-        onSelected: (v) async {
-          final rem = await _remaining(ref);
-          if (!context.mounted) return;
-          switch (v) {
-            case 'a5':
-              await ReceiptPrinter.printReceipt(p, rem, ReceiptSize.a5);
-            case 'roll':
-              await ReceiptPrinter.printReceipt(p, rem, ReceiptSize.roll80);
-            case 'share':
-              await ReceiptPrinter.shareReceipt(p, rem, ReceiptSize.a5);
-            case 'cancel':
-              final reason = await askReason(
-                context,
-                'إلغاء الدفعة ${Fmt.iqd(p.amount)} — وصل ${p.receiptNo}',
-                hint: 'سبب الإلغاء',
-                confirm: 'إلغاء الدفعة',
-              );
-              if (reason != null && context.mounted) {
-                await runAction(
-                  context,
-                  () => PaymentsRepo.cancel(p.id, reason),
-                  success: 'تم إلغاء الدفعة وبقيت في السجل',
-                );
-              }
-          }
-        },
-        itemBuilder: (_) => [
-          const PopupMenuItem(
-            value: 'a5',
-            child: ListTile(leading: Icon(Icons.print_outlined), title: Text('طباعة A5')),
-          ),
-          const PopupMenuItem(
-            value: 'roll',
-            child: ListTile(leading: Icon(Icons.receipt_outlined), title: Text('طباعة حرارية 80mm')),
-          ),
-          const PopupMenuItem(
-            value: 'share',
-            child: ListTile(leading: Icon(Icons.share_outlined), title: Text('مشاركة PDF')),
-          ),
-          if (profile.canCancelPayments && !cancelled)
-            const PopupMenuItem(
-              value: 'cancel',
-              child: ListTile(
-                leading: Icon(Icons.block, color: AppColors.danger),
-                title: Text('إلغاء الدفعة'),
-              ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!cancelled)
+            IconButton(
+              tooltip: 'طباعة الوصل',
+              icon: Icon(Icons.print_outlined, color: t.colorScheme.primary),
+              onPressed: () async {
+                final rem = await _remaining(ref);
+                if (context.mounted) await showReceiptActions(context, p, rem);
+              },
             ),
+          PopupMenuButton<String>(
+            tooltip: 'خيارات',
+            onSelected: (v) async {
+              final rem = await _remaining(ref);
+              if (!context.mounted) return;
+              switch (v) {
+                case 'a5':
+                  await ReceiptPrinter.printReceipt(p, rem, ReceiptSize.a5);
+                case 'roll':
+                  await ReceiptPrinter.printReceipt(p, rem, ReceiptSize.roll80);
+                case 'share':
+                  await ReceiptPrinter.shareReceipt(p, rem, ReceiptSize.a5);
+                case 'cancel':
+                  final reason = await askReason(
+                    context,
+                    'إلغاء الدفعة ${Fmt.iqd(p.amount)} — وصل ${p.receiptNo}',
+                    hint: 'سبب الإلغاء',
+                    confirm: 'إلغاء الدفعة',
+                  );
+                  if (reason != null && context.mounted) {
+                    await runAction(
+                      context,
+                      () => PaymentsRepo.cancel(p.id, reason),
+                      success: 'تم إلغاء الدفعة وبقيت في السجل',
+                    );
+                  }
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'a5',
+                child: ListTile(leading: Icon(Icons.print_outlined), title: Text('طباعة A5')),
+              ),
+              const PopupMenuItem(
+                value: 'roll',
+                child: ListTile(leading: Icon(Icons.receipt_outlined), title: Text('طباعة حرارية 80mm')),
+              ),
+              const PopupMenuItem(
+                value: 'share',
+                child: ListTile(leading: Icon(Icons.share_outlined), title: Text('مشاركة PDF')),
+              ),
+              if (profile.canCancelPayments && !cancelled)
+                const PopupMenuItem(
+                  value: 'cancel',
+                  child: ListTile(
+                    leading: Icon(Icons.block, color: AppColors.danger),
+                    title: Text('إلغاء الدفعة'),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
