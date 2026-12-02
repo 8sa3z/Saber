@@ -13,6 +13,7 @@ import '../appointments/appointment_form.dart';
 import '../appointments/appointment_widgets.dart';
 import '../clinical/clinical_tab.dart';
 import '../media/media_tab.dart';
+import '../quotes/quotes.dart';
 import '../payments/patient_billing_tab.dart';
 
 class PatientDetailScreen extends ConsumerWidget {
@@ -47,11 +48,17 @@ class PatientDetailScreen extends ConsumerWidget {
                 PopupMenuButton<String>(
                   tooltip: 'خيارات',
                   onSelected: (v) => switch (v) {
+                    'quote' => showNewQuoteDialog(context, ref, p),
                     'archive' => finishPatientFile(context, p),
                     'unarchive' => reopenPatientFile(context, p),
                     _ => deletePatientFile(context, p),
                   },
                   itemBuilder: (_) => [
+                    if (profile.isDoctor)
+                      const PopupMenuItem(
+                        value: 'quote',
+                        child: ListTile(leading: Icon(Icons.description_outlined), title: Text('خطة علاج وعرض سعر')),
+                      ),
                     if (!p.isArchived)
                       const PopupMenuItem(
                         value: 'archive',

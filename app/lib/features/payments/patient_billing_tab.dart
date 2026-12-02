@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/repositories.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../quotes/quotes.dart';
 import 'payment_dialogs.dart';
 import 'receipt.dart';
 
@@ -39,6 +40,7 @@ class PatientBillingTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (profile.isDoctor) ...[QuotesSection(patient: patient), const SizedBox(height: 16)],
                   if (!b.planExists)
                     SectionCard(
                       title: 'خطة الدفع',
