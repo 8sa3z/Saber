@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/errors.dart';
+import '../../core/format.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -128,6 +133,20 @@ class SettingsScreen extends ConsumerWidget {
                     onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
                   ),
                 ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.password),
+                    title: const Text('تغيير كلمة السر'),
+                    subtitle: Text(profile.email, textDirection: TextDirection.ltr, textAlign: TextAlign.end),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => _changePassword(context, profile.email),
+                  ),
+                ),
+                if (profile.canEditSettings) ...[
+                  const SizedBox(height: 12),
+                  _ClinicInfoCard(clinic: settings['clinic'] ?? const {}),
+                ],
                 const SizedBox(height: 12),
                 SectionCard(
                   title: 'الأمان',
@@ -310,6 +329,180 @@ class _TemplatesCard extends ConsumerWidget {
     c.dispose();
     if (saved == null || saved.isEmpty || !context.mounted) return;
     await runAction(context, () => AdminRepo.updateSetting('whatsapp', {key: saved}), success: 'تم الحفظ');
+    ref.invalidate(settingsProvider);
+  }
+}
+
+/// تغيير كلمة السر من الموظف نفسه (يتأكد من الحالية أولاً)
+Future<void> _changePassword(BuildContext context, String email) async {
+  final current = TextEditingController();
+  final next = TextEditingController();
+  final again = TextEditingController();
+  String? error;
+  var busy = false;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setD) {
+        Future<void> save() async {
+          final cur = Fmt.toWesternDigits(current.text);
+          final pw = Fmt.toWesternDigits(next.text);
+          if (pw.length < 8) return setD(() => error = 'كلمة السر الجديدة لازم تكون 8 أحرف أو أكثر');
+          if (pw != Fmt.toWesternDigits(again.text)) return setD(() => error = 'كلمتا السر غير متطابقتين');
+          setD(() {
+            busy = true;
+            error = null;
+          });
+          try {
+            await supa.auth.signInWithPassword(email: email, password: cur);
+          } catch (_) {
+            return setD(() {
+              busy = false;
+              error = 'كلمة السر الحالية غير صحيحة';
+            });
+          }
+          try {
+            await supa.auth.updateUser(UserAttributes(password: pw));
+            await AdminRepo.logEvent('change_own_password', 'غيّر كلمة السر');
+            if (c.mounted) Navigator.pop(c);
+            if (context.mounted) showSnack(context, 'تم تغيير كلمة السر');
+          } catch (e) {
+            setD(() {
+              busy = false;
+              error = friendlyError(e);
+            });
+          }
+        }
+
+        InputDecoration dec(String l) => InputDecoration(labelText: l);
+        return AlertDialog(
+          title: const Text('تغيير كلمة السر'),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: current,
+                  obscureText: true,
+                  textDirection: TextDirection.ltr,
+                  decoration: dec('كلمة السر الحالية'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: next,
+                  obscureText: true,
+                  textDirection: TextDirection.ltr,
+                  decoration: dec('كلمة السر الجديدة'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: again,
+                  obscureText: true,
+                  textDirection: TextDirection.ltr,
+                  decoration: dec('أعد كتابة الجديدة'),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(error!, style: TextStyle(color: Theme.of(c).colorScheme.error)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+            FilledButton(onPressed: busy ? null : save, child: const Text('حفظ')),
+          ],
+        );
+      },
+    ),
+  );
+  for (final ctl in [current, next, again]) {
+    ctl.dispose();
+  }
+}
+
+/// معلومات العيادة (الطبيب): تطلع بالوصل ورابط المريض
+class _ClinicInfoCard extends ConsumerWidget {
+  const _ClinicInfoCard({required this.clinic});
+  final Map<String, dynamic> clinic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final phone = (clinic['phone'] as String?) ?? '';
+    final address = (clinic['address'] as String?) ?? '';
+    return SectionCard(
+      title: 'معلومات العيادة',
+      icon: Icons.local_hospital_outlined,
+      trailing: TextButton.icon(
+        onPressed: () => _edit(context, ref),
+        icon: const Icon(Icons.edit_outlined, size: 18),
+        label: const Text('تعديل'),
+      ),
+      child: Column(
+        children: [
+          InfoRow(label: 'الهاتف', value: phone.isEmpty ? 'غير مضاف' : phone, icon: Icons.call_outlined),
+          InfoRow(label: 'العنوان', value: address.isEmpty ? 'غير مضاف' : address, icon: Icons.place_outlined),
+          InfoRow(
+            label: 'تذييل الوصل',
+            value: (clinic['receipt_footer'] as String?) ?? '',
+            icon: Icons.receipt_long_outlined,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final phone = TextEditingController(text: (clinic['phone'] as String?) ?? '');
+    final address = TextEditingController(text: (clinic['address'] as String?) ?? '');
+    final footer = TextEditingController(text: (clinic['receipt_footer'] as String?) ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('معلومات العيادة'),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(labelText: 'رقم العيادة (واتساب)', hintText: '07XX XXX XXXX'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: address,
+                decoration: const InputDecoration(labelText: 'العنوان'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: footer,
+                decoration: const InputDecoration(labelText: 'جملة بآخر الوصل'),
+              ),
+              const SizedBox(height: 8),
+              const Text('الرقم والعنوان يطلعون بالوصل المطبوع وبرابط المريض.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    final data = {
+      'phone': Fmt.toWesternDigits(phone.text.trim()).replaceAll(' ', ''),
+      'address': address.text.trim(),
+      'receipt_footer': footer.text.trim(),
+    };
+    for (final ctl in [phone, address, footer]) {
+      ctl.dispose();
+    }
+    if (ok != true || !context.mounted) return;
+    await runAction(context, () => AdminRepo.updateSetting('clinic', data), success: 'تم الحفظ');
     ref.invalidate(settingsProvider);
   }
 }

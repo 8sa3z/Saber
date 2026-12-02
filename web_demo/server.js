@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v10';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v11';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,7 +21,7 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {
@@ -389,6 +389,14 @@ async function auth(req, url) {
   if (path === '/user') {
     const c = claimsFrom(req);
     if (!c) return authError(401, 'invalid JWT', 'bad_jwt');
+    // تغيير كلمة السر من المستخدم نفسه (PUT /user)
+    if (req.method === 'PUT') {
+      const body = await req.json().catch(() => ({}));
+      if (body.password) {
+        if (String(body.password).length < 8) return authError(422, 'Password should be at least 8 characters', 'weak_password');
+        await db.query(`insert into auth.demo_passwords (user_id, password) values ($1, $2) on conflict (user_id) do update set password = excluded.password`, [c.sub, body.password]);
+      }
+    }
     const r = await db.query(`select * from auth.users where id = $1`, [c.sub]);
     return r.rows[0] ? json(200, userJson(r.rows[0])) : authError(404, 'User not found', 'user_not_found');
   }

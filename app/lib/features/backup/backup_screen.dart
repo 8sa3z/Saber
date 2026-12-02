@@ -195,6 +195,65 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     await _restore(data, 'الملف ${f.name}');
   }
 
+  /// كل الصور والأشعة بملف مضغوط، مجلد لكل مريض
+  Future<void> _downloadPhotos() async {
+    final rows = await supa
+        .from('patient_media')
+        .select('storage_path, kind, taken_on, patients(file_no, full_name)')
+        .order('taken_on', ascending: true);
+    if (rows.isEmpty) {
+      if (mounted) showSnack(context, 'ماكو صور لحد الآن');
+      return;
+    }
+    final archive = Archive();
+    var done = 0;
+    var failed = 0;
+    setState(() {
+      _busy = true;
+      _busyText = 'جارٍ تنزيل الصور… 0 / ${rows.length}';
+    });
+    try {
+      final store = supa.storage.from('patient-media');
+      final used = <String>{};
+      for (final r in rows) {
+        final pt = (r['patients'] as Map?) ?? {};
+        final folder =
+            'ملف-${pt['file_no']}-${(pt['full_name'] as String? ?? '').replaceAll(RegExp(r'[\\/:*?"<>|]'), '')}';
+        var name = '$folder/${r['taken_on']}-${r['kind']}.jpg';
+        for (var i = 2; used.contains(name); i++) {
+          name = '$folder/${r['taken_on']}-${r['kind']}-$i.jpg';
+        }
+        used.add(name);
+        try {
+          final bytes = await store.download(r['storage_path'] as String);
+          archive.addFile(ArchiveFile(name, bytes.length, bytes));
+        } catch (_) {
+          failed++;
+        }
+        done++;
+        if (mounted) setState(() => _busyText = 'جارٍ تنزيل الصور… $done / ${rows.length}');
+      }
+      final zip = Uint8List.fromList(ZipEncoder().encode(archive));
+      final now = Baghdad.now();
+      await FileSaver.save(
+        zip,
+        'saber-photos-${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.zip',
+        'application/zip',
+      );
+      if (mounted) {
+        showSnack(
+          context,
+          failed == 0 ? 'نزلت ${rows.length} صورة' : 'نزلت ${rows.length - failed} صورة، وتعذر $failed',
+          error: failed > 0,
+        );
+      }
+    } catch (e) {
+      if (mounted) showSnack(context, friendlyError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _resetClinic() async {
     final c = TextEditingController();
     final ok = await showDialog<bool>(
@@ -288,7 +347,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                             const Text(
                               '• كل ليلة الساعة 12 تنحفظ نسخة تلقائية بالسيرفر، وتبقى آخر 30 نسخة.\n'
                               '• النسخة تشمل المرضى، المواعيد، الدفعات، السجل السريري، المالية، المخزن والإعدادات.\n'
-                              '• الصور والأشعة محفوظة بالتخزين ولا تنمسح أبداً عند الاسترجاع.\n'
+                              '• الصور والأشعة محفوظة بالتخزين ولا تنمسح عند الاسترجاع، ونسختها تنزل بزر «تنزيل نسخة من الصور».\n'
                               '• يُنصح تنزّل نسخة على جهازك مرة بالأسبوع وتحفظها بمكان ثاني.',
                             ),
                             const SizedBox(height: 14),
@@ -300,6 +359,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                   onPressed: _busy ? null : _createNow,
                                   icon: const Icon(Icons.cloud_upload_outlined),
                                   label: const Text('نسخة احتياطية الآن'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _busy ? null : _downloadPhotos,
+                                  icon: const Icon(Icons.photo_library_outlined),
+                                  label: const Text('تنزيل نسخة من الصور والأشعة'),
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: _busy ? null : _restoreFromFile,

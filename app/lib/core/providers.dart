@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'config.dart';
+
 import '../models/models.dart';
 
 SupabaseClient get supa => Supabase.instance.client;
@@ -39,7 +41,9 @@ final settingsProvider = FutureProvider<Map<String, Map<String, dynamic>>>((ref)
   final session = ref.watch(sessionProvider);
   if (session == null) return {};
   final rows = await supa.from('app_settings').select('key, value');
-  return {for (final r in rows) r['key'] as String: (r['value'] as Map).cast<String, dynamic>()};
+  final map = {for (final r in rows) r['key'] as String: (r['value'] as Map).cast<String, dynamic>()};
+  ClinicInfo.update(map['clinic']);
+  return map;
 });
 
 /// الوضع الليلي (يحفظ على الجهاز)

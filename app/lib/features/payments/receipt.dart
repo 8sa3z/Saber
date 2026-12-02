@@ -63,6 +63,15 @@ class ReceiptPrinter {
             pw.TextStyle(font: PdfKit.heading, fontSize: roll ? 10 : 14, color: gold),
             center: true,
           ),
+          if (ClinicInfo.phone.isNotEmpty || ClinicInfo.address.isNotEmpty)
+            PdfKit.words(
+              [
+                if (ClinicInfo.address.isNotEmpty) ClinicInfo.address,
+                if (ClinicInfo.phone.isNotEmpty) 'هاتف: ${ClinicInfo.phone}',
+              ].join('  ·  '),
+              pw.TextStyle(fontSize: roll ? 7.5 : 9, color: PdfColors.grey700),
+              center: true,
+            ),
           pw.SizedBox(height: roll ? 6 : 10),
           pw.Container(
             padding: const pw.EdgeInsets.symmetric(vertical: 4),
@@ -112,7 +121,7 @@ class ReceiptPrinter {
           pw.SizedBox(height: roll ? 6 : 16),
           pw.Divider(color: PdfColors.grey400, thickness: 0.5),
           PdfKit.words(
-            'شكراً لثقتكم — نتمنى لكم ابتسامة جميلة',
+            ClinicInfo.receiptFooter,
             pw.TextStyle(fontSize: roll ? 7.5 : 9, color: PdfColors.grey700),
             center: true,
           ),

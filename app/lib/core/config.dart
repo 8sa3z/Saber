@@ -1,5 +1,20 @@
 /// إعدادات الاتصال تُمرر وقت البناء:
 /// flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+/// معلومات العيادة اللي يعدلها الطبيب من الإعدادات (تطلع بالوصل ورابط المريض)
+class ClinicInfo {
+  static String phone = '';
+  static String address = '';
+  static String receiptFooter = 'شكراً لثقتكم — نتمنى لكم ابتسامة جميلة';
+
+  static void update(Map<String, dynamic>? clinic) {
+    if (clinic == null) return;
+    phone = (clinic['phone'] as String?)?.trim() ?? '';
+    address = (clinic['address'] as String?)?.trim() ?? '';
+    final f = (clinic['receipt_footer'] as String?)?.trim() ?? '';
+    if (f.isNotEmpty) receiptFooter = f;
+  }
+}
+
 class AppConfig {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
