@@ -123,6 +123,20 @@ docs/privacy_policy.html     سياسة الخصوصية (تُرفع برابط 
 - المواعيد: قيد استبعاد (exclusion constraint) يمنع التضارب على مستوى قاعدة البيانات.
 - تسجيل خروج تلقائي بعد عدم النشاط (المدة يحددها الطبيب من الإعدادات).
 
+## الخادم الحالي (مُعد ومُشغّل)
+
+- مشروع Supabase: `blypxddjormwebpjrtad` (كل الهجرات مطبقة ومسجلة في `supabase_migrations`).
+- التسجيل الذاتي مقفول؛ الحسابات يضيفها الطبيب من شاشة «حسابات الكادر».
+- الدوال المنشورة: `admin-users` و `send-push`. سر `WEBHOOK_SECRET` مضبوط، و `project_url` و `push_webhook_secret` في Vault.
+- pg_cron: `daily-summary` (8 صباحاً) و `nightly-backup` (منتصف الليل) بتوقيت بغداد.
+- إعدادات بناء التطبيق: `app/config/prod.json` (رابط المشروع والمفتاح العام فقط — الحماية من RLS):
+  ```bash
+  flutter build apk --release --dart-define-from-file=config/prod.json
+  flutter build web --release --dart-define-from-file=config/prod.json
+  ```
+- GitHub Actions (`.github/workflows/build.yml`) يبني APK ونسخة الويب مع كل تحديث على `main`.
+- **باقي لتفعيل إشعارات الموبايل**: سر `FCM_SERVICE_ACCOUNT` (ملف حساب الخدمة من Firebase) في Supabase → Edge Functions → Secrets.
+
 ## التشغيل لأول مرة
 
 ### 1. مشروع Supabase
