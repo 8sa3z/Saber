@@ -18,6 +18,12 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// فحص lint أثناء بناء النسخة النهائية يتعطل على مكتبات Firebase (خلل بأداة الفحص نفسها) — نوقفه
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) enabled = false
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
