@@ -6,7 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config.dart';
 import '../../core/permissions.dart';
 import '../../core/providers.dart';
+import '../../core/push.dart';
+import '../../data/notifications_repo.dart';
 import '../../data/repositories.dart';
+import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -22,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
     final narrow = MediaQuery.sizeOf(context).width < 900;
 
     return Scaffold(
-      appBar: AppBar(title: Text(narrow ? 'المزيد' : 'الإعدادات')),
+      appBar: AppBar(title: Text(narrow ? 'المزيد' : 'الإعدادات'), actions: const [SearchAction()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -46,6 +49,18 @@ class SettingsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
                     child: Column(
                       children: [
+                        ListTile(
+                          leading: const Icon(Icons.mark_chat_unread_outlined),
+                          title: const Text('تذكير المرضى بالواتساب'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/reminders'),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.inventory_2_outlined),
+                          title: const Text('المخزن والموردين'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/inventory'),
+                        ),
                         ListTile(
                           leading: const Icon(Icons.account_balance_outlined),
                           title: const Text('المالية والصندوق'),
@@ -71,11 +86,21 @@ class SettingsScreen extends ConsumerWidget {
                 if (narrow && profile.isSecretary) ...[
                   const SizedBox(height: 12),
                   Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.receipt_outlined),
-                      title: const Text('المصروفات'),
-                      trailing: const Icon(Icons.chevron_left),
-                      onTap: () => context.go('/expenses'),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.mark_chat_unread_outlined),
+                          title: const Text('تذكير المرضى بالواتساب'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/reminders'),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.receipt_outlined),
+                          title: const Text('المصروفات'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/expenses'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -137,6 +162,10 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (profile.canEditSettings) ...[
+                  const SizedBox(height: 12),
+                  _TemplatesCard(settings: settings['whatsapp'] ?? const {}),
+                ],
                 const SizedBox(height: 12),
                 SectionCard(
                   title: 'حول التطبيق',
@@ -164,6 +193,7 @@ class SettingsScreen extends ConsumerWidget {
                     final ok = await confirmDialog(context, 'تسجيل الخروج', 'هل تريد تسجيل الخروج؟', confirm: 'خروج');
                     if (ok) {
                       await AdminRepo.logEvent('logout');
+                      await Push.stop();
                       await supa.auth.signOut();
                     }
                   },
@@ -177,5 +207,83 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// قوالب رسائل الواتساب (الطبيب)
+class _TemplatesCard extends ConsumerWidget {
+  const _TemplatesCard({required this.settings});
+  final Map<String, dynamic> settings;
+
+  static const _items = [
+    ('reminder_template', 'تذكير بموعد', Icons.event_note_outlined, MessageTemplates.reminder),
+    ('missed_template', 'فاته موعد', Icons.event_busy_outlined, MessageTemplates.missed),
+    ('overdue_template', 'قسط متأخر', Icons.schedule_outlined, MessageTemplates.overdue),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SectionCard(
+      title: 'رسائل الواتساب',
+      icon: Icons.chat_outlined,
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      child: Column(
+        children: [
+          for (final (key, label, icon, fallback) in _items)
+            ListTile(
+              leading: Icon(icon),
+              title: Text(label),
+              subtitle: Text(
+                (settings[key] as String?)?.trim().isNotEmpty == true ? settings[key] as String : fallback,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () => _edit(context, ref, key, label, (settings[key] as String?) ?? fallback, fallback),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    String key,
+    String label,
+    String current,
+    String fallback,
+  ) async {
+    final c = TextEditingController(text: current);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('رسالة: $label'),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(controller: c, maxLines: 7, minLines: 4),
+              const SizedBox(height: 8),
+              Text(
+                'الكلمات اللي تتبدل تلقائياً: {name} اسم المريض · {date} التاريخ · {time} الوقت · {amount} المبلغ',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => c.text = fallback, child: const Text('الرسالة الأصلية')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (saved == null || saved.isEmpty || !context.mounted) return;
+    await runAction(context, () => AdminRepo.updateSetting('whatsapp', {key: saved}), success: 'تم الحفظ');
+    ref.invalidate(settingsProvider);
   }
 }

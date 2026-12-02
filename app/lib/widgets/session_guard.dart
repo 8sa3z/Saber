@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/providers.dart';
+import '../core/push.dart';
+import '../core/router.dart';
 import '../core/theme.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
@@ -28,6 +30,7 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
   RealtimeChannel? _channel;
   String? _subscribedUser;
   Timer? _idleTimer;
+  Timer? _pollTimer;
   DateTime _lastActivity = DateTime.now();
   StreamSubscription<List<ConnectivityResult>>? _connSub;
   bool _offline = false;
@@ -48,6 +51,10 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
       if (mounted) setState(() => _offline = r.isEmpty || r.every((e) => e == ConnectivityResult.none));
     });
     _idleTimer = Timer.periodic(const Duration(seconds: 20), (_) => _checkIdle());
+    // احتياط إذا انقطع الاتصال اللحظي: تحديث الإشعارات كل دقيقة
+    _pollTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (supa.auth.currentSession != null) ref.read(notificationsTickProvider.notifier).bump();
+    });
   }
 
   @override
@@ -55,6 +62,7 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _idleTimer?.cancel();
+    _pollTimer?.cancel();
     _connSub?.cancel();
     _unsubscribe();
     super.dispose();
@@ -83,6 +91,8 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
     ref.read(mediaTickProvider.notifier).bump();
     ref.read(financeTickProvider.notifier).bump();
     ref.read(inventoryTickProvider.notifier).bump();
+    ref.read(notificationsTickProvider.notifier).bump();
+    ref.read(messagesTickProvider.notifier).bump();
   }
 
   int get _idleMinutes {
@@ -95,6 +105,7 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
     if (supa.auth.currentSession == null) return;
     if (DateTime.now().difference(_lastActivity).inMinutes >= _idleMinutes) {
       await AdminRepo.logEvent('auto_logout', 'خروج تلقائي بعد $_idleMinutes دقيقة من عدم النشاط');
+      await Push.stop();
       await supa.auth.signOut();
     }
   }
@@ -103,6 +114,11 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
     if (_subscribedUser == userId) return;
     _unsubscribe();
     _subscribedUser = userId;
+    // إشعارات الموبايل (لا تعمل على الويب)
+    Push.start(
+      onOpen: (link) => ref.read(routerProvider).go(link),
+      onForeground: () => ref.read(notificationsTickProvider.notifier).bump(),
+    );
     void bump(NotifierProvider<RealtimeTick, int> p) => ref.read(p.notifier).bump();
     _channel = supa.channel('clinic-changes')
       ..onPostgresChanges(
@@ -164,6 +180,18 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
         schema: 'public',
         table: 'inventory_items',
         callback: (_) => bump(inventoryTickProvider),
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'notifications',
+        callback: (_) => bump(notificationsTickProvider),
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'message_log',
+        callback: (_) => bump(messagesTickProvider),
       )
       ..onPostgresChanges(
         event: PostgresChangeEvent.all,

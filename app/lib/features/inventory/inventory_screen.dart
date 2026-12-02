@@ -778,7 +778,10 @@ class MoveTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text('\u2066$sign${qty(m.quantity)}\u2069 ${m.itemUnit ?? ''}', style: t.textTheme.titleSmall?.copyWith(color: c)),
+          Text(
+            '\u2066$sign${qty(m.quantity)}\u2069 ${m.itemUnit ?? ''}',
+            style: t.textTheme.titleSmall?.copyWith(color: c),
+          ),
           Text('الرصيد ${qty(m.balanceAfter)}', style: t.textTheme.labelSmall),
         ],
       ),

@@ -84,3 +84,5 @@ final sessionsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.ne
 final mediaTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
 final financeTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
 final inventoryTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
+final notificationsTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);
+final messagesTickProvider = NotifierProvider<RealtimeTick, int>(RealtimeTick.new);

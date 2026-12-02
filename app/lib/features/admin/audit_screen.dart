@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../data/repositories.dart';
 import '../../models/models.dart';
+import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
 
 const _tableLabels = {
@@ -100,6 +101,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       appBar: AppBar(
         title: const Text('سجل النشاط'),
         actions: [
+          const SearchAction(),
           IconButton(
             tooltip: 'تحديث',
             onPressed: () => ref.invalidate(auditProvider(q)),

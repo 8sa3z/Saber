@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../data/repositories.dart';
 import '../../models/models.dart';
+import '../../widgets/app_shell.dart';
 import '../../widgets/common.dart';
 
 /// إدارة حسابات الكادر — للطبيب فقط
@@ -18,7 +19,7 @@ class UsersScreen extends ConsumerWidget {
     final me = ref.watch(currentProfileProvider).value!;
     final async = ref.watch(staffProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابات الكادر')),
+      appBar: AppBar(title: const Text('حسابات الكادر'), actions: const [SearchAction()]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showDialog(context: context, builder: (_) => const _UserDialog()),
         icon: const Icon(Icons.person_add_alt),

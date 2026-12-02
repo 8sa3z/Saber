@@ -13,6 +13,8 @@ cd "$OUT"
 rm -f flutter.js.map canvaskit/*.symbols canvaskit/*/*.symbols canvaskit/wimp.* canvaskit/skwasm* flutter_service_worker.js
 rm -rf canvaskit/webparagraph
 sed -i 's#<base href="/">##' index.html
+sed -i "s#<title>[^<]*</title>#<title>نظام عيادة د. أحمد شيخو</title>#" index.html
+rm -f .last_build_id
 python3 - "$OLDPWD/web_demo/demo_ui.html" <<'PY'
 import sys
 ui = open(sys.argv[1]).read()

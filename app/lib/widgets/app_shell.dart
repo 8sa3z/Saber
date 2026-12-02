@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../models/models.dart';
 import 'common.dart';
 import 'global_search.dart';
+import 'notification_bell.dart';
 
 class NavItem {
   const NavItem(this.path, this.label, this.icon, this.selectedIcon, {this.roles});
@@ -34,6 +35,13 @@ const navItems = <NavItem>[
     Icons.inventory_2_outlined,
     Icons.inventory_2,
     roles: {StaffRole.doctor, StaffRole.assistant},
+  ),
+  NavItem(
+    '/reminders',
+    'التذكيرات',
+    Icons.mark_chat_unread_outlined,
+    Icons.mark_chat_unread,
+    roles: {StaffRole.doctor, StaffRole.secretary},
   ),
   NavItem('/admin/users', 'الحسابات', Icons.manage_accounts_outlined, Icons.manage_accounts, roles: {StaffRole.doctor}),
   NavItem('/admin/audit', 'سجل النشاط', Icons.history_outlined, Icons.history, roles: {StaffRole.doctor}),
@@ -309,11 +317,20 @@ class SearchAction extends StatelessWidget {
   const SearchAction({super.key});
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).width >= 900) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: 'بحث عن مريض',
-      icon: const Icon(Icons.search),
-      onPressed: () => openGlobalSearch(context),
+    // الجرس بكل الشاشات، وزر البحث على الموبايل فقط (القائمة الجانبية فيها بحث)
+    final narrow = MediaQuery.sizeOf(context).width < 900;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (narrow)
+          IconButton(
+            tooltip: 'بحث عن مريض',
+            icon: const Icon(Icons.search),
+            onPressed: () => openGlobalSearch(context),
+          ),
+        const NotificationBell(),
+        const SizedBox(width: 4),
+      ],
     );
   }
 }

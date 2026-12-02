@@ -9,6 +9,7 @@ import '../features/auth/login_screen.dart';
 import '../features/finance/finance_screen.dart';
 import '../features/clinical/session_editor_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/reminders/reminders_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/patients/patient_detail_screen.dart';
 import '../features/patients/patient_form_screen.dart';
@@ -128,6 +129,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, s) => InventoryItemScreen(itemId: s.pathParameters['id']!),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/reminders',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor, StaffRole.secretary}),
+            pageBuilder: (_, s) => NoTransitionPage(
+              child: RemindersScreen(
+                key: ValueKey(s.uri.query),
+                initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
+              ),
+            ),
           ),
           GoRoute(
             path: '/admin/users',
