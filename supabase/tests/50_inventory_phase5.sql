@@ -31,7 +31,7 @@ select stock_usage((select id from inventory_items limit 1), 6, 'جلسات ال
 select pg_temp.expect((select is_low from inventory_overview limit 1), 'item reaches minimum → low stock');
 select pg_temp.expect_error($$select stock_usage((select id from inventory_items limit 1), 50)$$, 'cannot use more than available');
 select stock_adjust((select id from inventory_items limit 1), 3, 'جرد شهري: باكيت تالف');
-select pg_temp.expect((select balance_after from stock_movement_details order by created_at desc limit 1) = 3, 'adjustment balance');
+select pg_temp.expect((select balance_after from stock_movement_details where kind = 'adjustment') = 3, 'adjustment balance');
 select pg_temp.expect((select count(*) from stock_movements) = 3, 'movement history complete');
 select pg_temp.expect_error($$select stock_adjust((select id from inventory_items limit 1), 1, '')$$, 'adjustment requires reason');
 select pg_temp.expect((select total_purchases_iqd from supplier_summary limit 1) = 58950, 'supplier purchase total in IQD');

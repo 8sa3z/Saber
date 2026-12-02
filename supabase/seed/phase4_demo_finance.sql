@@ -21,7 +21,7 @@ begin
   if exists (select 1 from public.expenses) then raise notice 'توجد مصروفات مسبقاً — تم التخطي'; return; end if;
   -- الرصيد الافتتاحي قبل أول دفعة مسجلة
   update public.accounts set opening_date = least(v_start, coalesce((select min(paid_on) from public.payments), v_start)) - 1,
-    opening_balance = case kind when 'cash_iqd' then 2500000 when 'cash_usd' then 800 when 'bank' then 6000000 else 0 end;
+    opening_balance = case kind when 'cash_iqd' then 2500000 when 'cash_usd' then 5000 when 'bank' then 6000000 else 0 end;
 
   -- مصروفات الشهر
   insert into public.expenses (amount, currency, exchange_rate, amount_iqd, category_id, description, account_id, spent_on, created_by)
