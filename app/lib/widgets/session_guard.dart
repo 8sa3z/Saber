@@ -82,6 +82,7 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
     ref.read(sessionsTickProvider.notifier).bump();
     ref.read(mediaTickProvider.notifier).bump();
     ref.read(financeTickProvider.notifier).bump();
+    ref.read(inventoryTickProvider.notifier).bump();
   }
 
   int get _idleMinutes {
@@ -157,6 +158,12 @@ class _SessionGuardState extends ConsumerState<SessionGuard> with WidgetsBinding
         schema: 'public',
         table: 'day_closings',
         callback: (_) => bump(financeTickProvider),
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'inventory_items',
+        callback: (_) => bump(inventoryTickProvider),
       )
       ..onPostgresChanges(
         event: PostgresChangeEvent.all,
