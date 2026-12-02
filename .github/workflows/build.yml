@@ -40,6 +40,18 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: مفتاح التوقيع الثابت (إذا مضاف بأسرار GitHub)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/upload.jks
+            printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=saber\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+            echo "تم استخدام مفتاح التوقيع الثابت"
+          else
+            echo "::warning::ما مضاف مفتاح توقيع ثابت — النسخة موقعة بمفتاح تجريبي"
+          fi
       - name: Android APK
         run: flutter build apk --release --dart-define-from-file=config/prod.json --dart-define=PRIVACY_URL=$PRIVACY_URL
       - name: Web
