@@ -47,6 +47,12 @@ class SettingsScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         ListTile(
+                          leading: const Icon(Icons.account_balance_outlined),
+                          title: const Text('المالية والصندوق'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/finance'),
+                        ),
+                        ListTile(
                           leading: const Icon(Icons.manage_accounts_outlined),
                           title: const Text('حسابات الكادر'),
                           trailing: const Icon(Icons.chevron_left),
@@ -59,6 +65,17 @@ class SettingsScreen extends ConsumerWidget {
                           onTap: () => context.go('/admin/audit'),
                         ),
                       ],
+                    ),
+                  ),
+                ],
+                if (narrow && profile.isSecretary) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.receipt_outlined),
+                      title: const Text('المصروفات'),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => context.go('/expenses'),
                     ),
                   ),
                 ],

@@ -6,6 +6,7 @@ import '../features/admin/audit_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/appointments/appointments_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/finance/finance_screen.dart';
 import '../features/clinical/session_editor_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/patients/patient_detail_screen.dart';
@@ -97,6 +98,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, _) => const NoTransitionPage(child: PaymentsScreen()),
           ),
           GoRoute(
+            path: '/finance',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor}),
+            pageBuilder: (_, s) => NoTransitionPage(
+              child: FinanceScreen(
+                key: ValueKey(s.uri.query),
+                initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/expenses',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.secretary}),
+            pageBuilder: (_, _) => const NoTransitionPage(child: SecretaryExpensesScreen()),
+          ),
+          GoRoute(
             path: '/admin/users',
             pageBuilder: (_, _) => const NoTransitionPage(child: UsersScreen()),
           ),
@@ -119,4 +135,11 @@ String? _clinicalOnly(Ref ref) {
   final p = ref.read(currentProfileProvider).value;
   if (p == null) return null;
   return (p.role == StaffRole.doctor || p.role == StaffRole.assistant) ? null : '/';
+}
+
+/// صفحة لأدوار محددة؛ أثناء تحميل الملف لا نعيد التوجيه (التوجيه العام يتكفل بالدخول)
+String? _roleOnly(Ref ref, Set<StaffRole> roles) {
+  final p = ref.read(currentProfileProvider).value;
+  if (p == null) return null;
+  return roles.contains(p.role) ? null : '/';
 }

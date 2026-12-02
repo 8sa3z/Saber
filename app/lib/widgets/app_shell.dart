@@ -26,6 +26,8 @@ const navItems = <NavItem>[
   NavItem('/patients', 'المرضى', Icons.people_alt_outlined, Icons.people_alt),
   NavItem('/appointments', 'المواعيد', Icons.calendar_month_outlined, Icons.calendar_month),
   NavItem('/payments', 'الدفعات', Icons.receipt_long_outlined, Icons.receipt_long),
+  NavItem('/finance', 'المالية', Icons.account_balance_outlined, Icons.account_balance, roles: {StaffRole.doctor}),
+  NavItem('/expenses', 'المصروفات', Icons.receipt_outlined, Icons.receipt, roles: {StaffRole.secretary}),
   NavItem('/admin/users', 'الحسابات', Icons.manage_accounts_outlined, Icons.manage_accounts, roles: {StaffRole.doctor}),
   NavItem('/admin/audit', 'سجل النشاط', Icons.history_outlined, Icons.history, roles: {StaffRole.doctor}),
   NavItem('/settings', 'الإعدادات', Icons.settings_outlined, Icons.settings),
