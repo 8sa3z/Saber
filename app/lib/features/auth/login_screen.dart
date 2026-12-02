@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/errors.dart';
+import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../data/repositories.dart';
@@ -28,7 +29,11 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await supa.auth.signInWithPassword(email: _email.text.trim().toLowerCase(), password: _password.text);
+      // كيبورد الآيفون/الآيباد العربي يكتب الأرقام هكذا ١٢٣، فنحولها لإنكليزية
+      await supa.auth.signInWithPassword(
+        email: Fmt.toWesternDigits(_email.text.trim().toLowerCase()),
+        password: Fmt.toWesternDigits(_password.text),
+      );
       final active = await supa.rpc('is_staff') as bool? ?? false;
       if (!active) {
         await supa.auth.signOut();

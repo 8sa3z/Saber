@@ -335,7 +335,8 @@ class AdminRepo {
       body: {
         'action': 'create',
         'email': email,
-        'password': password,
+        // الأرقام العربية (١٢٣) تتحول لإنكليزية حتى تطابق الدخول من أي كيبورد
+        'password': Fmt.toWesternDigits(password),
         'full_name': fullName,
         'role': role.name,
         'phone': phone,
@@ -348,7 +349,7 @@ class AdminRepo {
   static Future<void> resetPassword(String userId, String password) async {
     final res = await supa.functions.invoke(
       'admin-users',
-      body: {'action': 'reset_password', 'user_id': userId, 'password': password},
+      body: {'action': 'reset_password', 'user_id': userId, 'password': Fmt.toWesternDigits(password)},
     );
     final data = res.data;
     if (data is Map && data['error'] != null) throw Exception(data['error']);
