@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/providers.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import 'common.dart';
 import 'global_search.dart';
@@ -129,58 +130,82 @@ class _SideNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Material(
-      color: t.navigationRailTheme.backgroundColor,
+    const ink = Colors.white;
+    final muted = Colors.white.withValues(alpha: 0.62);
+    // لوحة جانبية بهوية الشعار: فحمي غامق مع لمسات ذهبية
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.charcoal, AppColors.charcoalDeep],
+        ),
+      ),
       child: SizedBox(
-        width: 248,
+        width: 252,
         child: SafeArea(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 14),
                 child: Row(
                   children: [
-                    Image.asset('assets/images/logo.png', width: 48, height: 48),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.gold),
+                      child: ClipOval(child: Image.asset('assets/images/logo.png', width: 50, height: 50)),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('عيادة د. أحمد شيخو', style: t.textTheme.titleSmall),
                           Text(
-                            'لتقويم الأسنان',
-                            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+                            'عيادة د. أحمد شيخو',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: ink,
+                            ),
                           ),
+                          Text('لتقويم الأسنان', style: TextStyle(fontSize: 12, color: AppColors.goldBright)),
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                color: AppColors.gold.withValues(alpha: 0.35),
+              ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(42),
-                    alignment: AlignmentDirectional.centerStart,
-                  ),
-                  onPressed: () => openGlobalSearch(context),
-                  icon: const Icon(Icons.search, size: 20),
-                  label: Row(
-                    children: [
-                      const Expanded(
-                        child: Text('بحث عن مريض', style: TextStyle(fontWeight: FontWeight.w400)),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.07),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => openGlobalSearch(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: Row(
+                        children: [
+                          Icon(Icons.search, size: 20, color: muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text('بحث عن مريض', style: TextStyle(color: muted)),
+                          ),
+                          Text('Ctrl+K', style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.38))),
+                        ],
                       ),
-                      Text(
-                        'Ctrl+K',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: t.colorScheme.outline),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -188,25 +213,80 @@ class _SideNav extends StatelessWidget {
                     for (var i = 0; i < items.length; i++)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: ListTile(
-                          selected: i == selected,
-                          selectedTileColor: t.colorScheme.primary.withValues(alpha: 0.12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          leading: Icon(i == selected ? items[i].selectedIcon : items[i].icon),
-                          title: Text(items[i].label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          onTap: () => context.go(items[i].path),
-                        ),
+                        child: _NavTile(item: items[i], selected: i == selected),
                       ),
                   ],
                 ),
               ),
-              const Divider(),
-              ListTile(
-                leading: CircleAvatar(child: Icon(profile.role.icon, size: 20)),
-                title: Text(profile.fullName, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(profile.role.label),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                color: Colors.white.withValues(alpha: 0.08),
               ),
-              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.gold.withValues(alpha: 0.18),
+                      child: Icon(profile.role.icon, size: 19, color: AppColors.goldBright),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profile.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+                          ),
+                          Text(profile.role.label, style: TextStyle(color: muted, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  const _NavTile({required this.item, required this.selected});
+  final NavItem item;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.goldBright : Colors.white.withValues(alpha: 0.78);
+    return Material(
+      color: selected ? AppColors.gold.withValues(alpha: 0.16) : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: Colors.white.withValues(alpha: 0.05),
+        onTap: () => context.go(item.path),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.45)) : null,
+          ),
+          child: Row(
+            children: [
+              Icon(selected ? item.selectedIcon : item.icon, color: fg, size: 22),
+              const SizedBox(width: 12),
+              Text(
+                item.label,
+                style: TextStyle(color: fg, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, fontSize: 15),
+              ),
             ],
           ),
         ),

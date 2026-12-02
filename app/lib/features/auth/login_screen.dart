@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../data/repositories.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -49,96 +50,146 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Form(
-                    key: _form,
-                    child: AutofillGroup(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(child: Image.asset('assets/images/logo.png', width: 132, height: 132)),
-                          const SizedBox(height: 16),
-                          Text(AppConfig.clinicName, textAlign: TextAlign.center, style: t.textTheme.titleLarge),
-                          const SizedBox(height: 4),
-                          Text(
-                            'نظام الإدارة الداخلي — للكادر فقط',
-                            textAlign: TextAlign.center,
-                            style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 28),
-                          TextFormField(
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            textDirection: TextDirection.ltr,
-                            autofillHints: const [AutofillHints.email],
-                            decoration: const InputDecoration(
-                              labelText: 'البريد الإلكتروني',
-                              prefixIcon: Icon(Icons.alternate_email),
-                            ),
-                            validator: (v) => (v ?? '').contains('@') ? null : 'أدخل بريداً صحيحاً',
-                          ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            controller: _password,
-                            obscureText: _obscure,
-                            textDirection: TextDirection.ltr,
-                            autofillHints: const [AutofillHints.password],
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'كلمة السر',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                tooltip: _obscure ? 'إظهار' : 'إخفاء',
-                                icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                                onPressed: () => setState(() => _obscure = !_obscure),
-                              ),
-                            ),
-                            validator: (v) => (v ?? '').isEmpty ? 'أدخل كلمة السر' : null,
-                          ),
-                          if (_error != null) ...[
-                            const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: t.colorScheme.error.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(_error!, style: TextStyle(color: t.colorScheme.error)),
-                            ),
-                          ],
-                          const SizedBox(height: 22),
-                          FilledButton(
-                            onPressed: _busy ? null : _submit,
-                            child: _busy
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                                  )
-                                : const Text('تسجيل الدخول'),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'لا يوجد تسجيل حساب من التطبيق. الحسابات يضيفها الطبيب فقط.',
-                            textAlign: TextAlign.center,
-                            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.outline),
-                          ),
-                          TextButton(
-                            onPressed: () => launchUrl(Uri.parse(AppConfig.privacyPolicyUrl)),
-                            child: const Text('سياسة الخصوصية'),
-                          ),
-                        ],
+      backgroundColor: AppColors.charcoalDeep,
+      body: DecoratedBox(
+        // خلفية بهوية الشعار: فحمي متدرج مع توهج ذهبي خفيف
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.75),
+            radius: 1.3,
+            colors: [Color(0xFF3A3528), AppColors.charcoal, AppColors.charcoalDeep],
+            stops: [0, 0.45, 1],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.gold, width: 2),
+                        boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: 0.25), blurRadius: 32)],
+                      ),
+                      child: ClipOval(
+                        child: Image.asset('assets/images/logo.png', width: 128, height: 128, fit: BoxFit.cover),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 18),
+                    Text(
+                      AppConfig.clinicName,
+                      textAlign: TextAlign.center,
+                      style: t.textTheme.titleLarge?.copyWith(color: Colors.white, height: 1.5),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(width: 28, height: 1, color: AppColors.gold),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            'نظام الإدارة الداخلي — للكادر فقط',
+                            style: TextStyle(color: AppColors.goldBright, fontSize: 13),
+                          ),
+                        ),
+                        Container(width: 28, height: 1, color: AppColors.gold),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    Card(
+                      elevation: 12,
+                      shadowColor: Colors.black54,
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Form(
+                          key: _form,
+                          child: AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('تسجيل الدخول', style: t.textTheme.titleLarge),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'أدخل بيانات حسابك للمتابعة',
+                                  style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
+                                ),
+                                const SizedBox(height: 22),
+                                TextFormField(
+                                  controller: _email,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textDirection: TextDirection.ltr,
+                                  autofillHints: const [AutofillHints.email],
+                                  decoration: const InputDecoration(
+                                    labelText: 'البريد الإلكتروني',
+                                    prefixIcon: Icon(Icons.alternate_email),
+                                  ),
+                                  validator: (v) => (v ?? '').contains('@') ? null : 'أدخل بريداً صحيحاً',
+                                ),
+                                const SizedBox(height: 14),
+                                TextFormField(
+                                  controller: _password,
+                                  obscureText: _obscure,
+                                  textDirection: TextDirection.ltr,
+                                  autofillHints: const [AutofillHints.password],
+                                  onFieldSubmitted: (_) => _submit(),
+                                  decoration: InputDecoration(
+                                    labelText: 'كلمة السر',
+                                    prefixIcon: const Icon(Icons.lock_outline),
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscure ? 'إظهار' : 'إخفاء',
+                                      icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                      onPressed: () => setState(() => _obscure = !_obscure),
+                                    ),
+                                  ),
+                                  validator: (v) => (v ?? '').isEmpty ? 'أدخل كلمة السر' : null,
+                                ),
+                                if (_error != null) ...[
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: t.colorScheme.error.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(_error!, style: TextStyle(color: t.colorScheme.error)),
+                                  ),
+                                ],
+                                const SizedBox(height: 22),
+                                FilledButton(
+                                  onPressed: _busy ? null : _submit,
+                                  child: _busy
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                                        )
+                                      : const Text('تسجيل الدخول'),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'لا يوجد تسجيل حساب من التطبيق. الحسابات يضيفها الطبيب فقط.',
+                                  textAlign: TextAlign.center,
+                                  style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.outline),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                      onPressed: () => launchUrl(Uri.parse(AppConfig.privacyPolicyUrl)),
+                      child: const Text('سياسة الخصوصية'),
+                    ),
+                  ],
                 ),
               ),
             ),

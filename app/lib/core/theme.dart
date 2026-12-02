@@ -5,8 +5,10 @@ class AppColors {
   static const gold = Color(0xFFA8833A); // لون الشعار الأصلي
   static const goldDeep = Color(0xFF8C6A2A); // نسخة أغمق للنصوص والأزرار (تباين كافٍ على الأبيض)
   static const goldLight = Color(0xFFD4B26A); // للوضع الليلي
-  static const charcoal = Color(0xFF2A2D33);
-  static const lightBg = Color(0xFFF5F4F1);
+  static const goldBright = Color(0xFFD9B969); // ذهبي فاتح على الخلفيات الغامقة
+  static const charcoal = Color(0xFF2A2D33); // لون خلفية الشعار
+  static const charcoalDeep = Color(0xFF1C1E22);
+  static const lightBg = Color(0xFFF6F4EF);
   static const darkBg = Color(0xFF15171B);
   static const darkSurface = Color(0xFF1F2227);
 
@@ -56,6 +58,9 @@ class AppTheme {
         scrolledUnderElevation: 1,
         centerTitle: false,
         titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface, fontSize: 20),
+        shape: Border(
+          bottom: BorderSide(color: AppColors.gold.withValues(alpha: isDark ? 0.35 : 0.45)),
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -95,16 +100,39 @@ class AppTheme {
         labelStyle: const TextStyle(fontFamily: _body),
       ),
       dialogTheme: DialogThemeData(shape: RoundedRectangleBorder(borderRadius: radius)),
+      // شريط التنقل السفلي بهوية الشعار: فحمي مع ذهبي
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-        indicatorColor: scheme.primary.withValues(alpha: 0.16),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontFamily: _body, fontSize: 12, fontWeight: FontWeight.w500),
+        backgroundColor: isDark ? AppColors.charcoalDeep : AppColors.charcoal,
+        indicatorColor: AppColors.gold.withValues(alpha: 0.28),
+        surfaceTintColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(
+            color: s.contains(WidgetState.selected) ? AppColors.goldBright : Colors.white.withValues(alpha: 0.72),
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => TextStyle(
+            fontFamily: _body,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? AppColors.goldBright : Colors.white.withValues(alpha: 0.72),
+          ),
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-        indicatorColor: scheme.primary.withValues(alpha: 0.16),
+        backgroundColor: isDark ? AppColors.charcoalDeep : AppColors.charcoal,
+        indicatorColor: AppColors.gold.withValues(alpha: 0.28),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: isDark ? AppColors.goldLight : AppColors.goldDeep,
+        foregroundColor: isDark ? const Color(0xFF241A05) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: scheme.primary,
+        labelColor: scheme.primary,
+        labelStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: const TextStyle(fontFamily: _body, fontWeight: FontWeight.w500),
       ),
       dividerTheme: DividerThemeData(color: isDark ? Colors.white10 : const Color(0xFFEAE6DF), space: 1),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

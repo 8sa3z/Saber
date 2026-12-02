@@ -74,11 +74,9 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('${_greeting()}، ${profile.fullName}', style: t.textTheme.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${Fmt.dateLong(Baghdad.today())} · ${profile.role.label}',
-                    style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
+                  _WelcomeBanner(
+                    greeting: '${_greeting()}، ${profile.fullName}',
+                    subtitle: '${Fmt.dateLong(Baghdad.today())} · ${profile.role.label}',
                   ),
                   const SizedBox(height: 16),
                   ResponsiveGrid(
@@ -184,6 +182,55 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// لافتة ترحيب بهوية الشعار (فحمي متدرج + ذهبي) مع الشعار كعلامة مائية
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({required this.greeting, required this.subtitle});
+  final String greeting;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.centerStart,
+            end: AlignmentDirectional.centerEnd,
+            colors: [AppColors.charcoal, AppColors.charcoalDeep],
+          ),
+        ),
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              end: -28,
+              top: -28,
+              bottom: -28,
+              child: Opacity(
+                opacity: 0.16,
+                child: Image.asset('assets/images/logo.png', width: 170, fit: BoxFit.contain),
+              ),
+            ),
+            PositionedDirectional(start: 0, top: 0, bottom: 0, child: Container(width: 4, color: AppColors.gold)),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 120, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(greeting, style: t.textTheme.headlineSmall?.copyWith(color: AppColors.goldBright, fontSize: 22)),
+                  const SizedBox(height: 6),
+                  Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 14)),
                 ],
               ),
             ),
