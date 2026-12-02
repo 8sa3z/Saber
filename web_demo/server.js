@@ -7,7 +7,7 @@ import { PGlite } from './pglite/index.js';
 
 export const DEMO_HOST = 'https://demo.clinic.local';
 const SEED_DATE = '2026-12-02'; // تاريخ إنشاء البيانات التجريبية؛ تُزاح التواريخ ليوم الفتح
-const DB_NAME = 'idb://dr-ahmed-ortho-demo-v8';
+const DB_NAME = 'idb://dr-ahmed-ortho-demo-v9';
 const DEMO_PASSWORD = 'Demo@12345';
 
 let db;
@@ -21,7 +21,7 @@ export async function startDatabase(onProgress = () => {}) {
   // حزمة ملفات PostgreSQL منشورة بامتداد مسموح في الاستضافة وتُمرر لـ PGlite مباشرة
   const fsBundle = await (await fetch(new URL('./pglite/pglite-fs.wasm', import.meta.url))).blob();
   // نسخة سابقة من قاعدة التجربة (مخطط قديم) — نحذفها لتوفير المساحة
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) { try { indexedDB.deleteDatabase('/pglite/dr-ahmed-ortho-demo-' + v); } catch (_) {} }
   try {
     db = await PGlite.create(DB_NAME, { relaxedDurability: true, fsBundle });
   } catch (e) {
@@ -61,16 +61,19 @@ export async function resetDatabase() {
 // إزاحة كل التواريخ بحيث تبدو البيانات حديثة يوم فتح النسخة
 function shiftDatesSql() {
   return `do $$
-declare d int := ((now() at time zone 'Asia/Baghdad')::date - date '${SEED_DATE}'); r record; sets text;
+declare d int := ((now() at time zone 'Asia/Baghdad')::date - date '${SEED_DATE}'); r record; sets text; step int;
 begin
   if d = 0 then return; end if;
-  for r in select c.table_name, string_agg(format('%I = %I + %s', c.column_name, c.column_name,
-                 case when c.data_type = 'date' then d::text else format('interval %L', d || ' days') end), ', ') as sets
-             from information_schema.columns c
-             join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-            where c.table_schema = 'public' and c.data_type in ('date', 'timestamp with time zone')
-            group by c.table_name loop
-    execute format('update public.%I set %s', r.table_name, r.sets);
+  -- على خطوتين (بعيد ثم رجوع) حتى ما تتصادم القيم الفريدة مثل تاريخ إغلاق اليوم أثناء الإزاحة
+  foreach step in array array[d + 36500, -36500] loop
+    for r in select c.table_name, string_agg(format('%I = %I + %s', c.column_name, c.column_name,
+                   case when c.data_type = 'date' then step::text else format('interval %L', step || ' days') end), ', ') as sets
+               from information_schema.columns c
+               join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
+              where c.table_schema = 'public' and c.data_type in ('date', 'timestamp with time zone')
+              group by c.table_name loop
+      execute format('update public.%I set %s', r.table_name, r.sets);
+    end loop;
   end loop;
 end $$;`;
 }

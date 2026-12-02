@@ -7,7 +7,8 @@ extension Permissions on Profile {
   bool get canRecordPayments => canEditPatients;
 
   /// السكرتارية تُنشئ خطة الدفع، وتعديلها بعد الإنشاء للطبيب فقط
-  bool get canCreatePaymentPlan => canEditPatients;
+  /// خطة الدفع (الكلفة الكلية والأقساط) للطبيب فقط
+  bool get canCreatePaymentPlan => isDoctor;
   bool get canEditPaymentPlan => isDoctor;
   bool get canEditClinical => isDoctor || isAssistant;
   bool get canCancelPayments => isDoctor;

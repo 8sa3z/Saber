@@ -255,9 +255,9 @@ Future<void> showRecordPaymentDialog(BuildContext context, Patient patient, Pati
   if (payment == null || !context.mounted) return;
   int remaining = 0;
   try {
-    remaining = await PaymentsRepo.remainingFor(patient.id);
+    remaining = await PaymentsRepo.remainingAfterReceipt(payment.id);
   } catch (_) {
-    remaining = math.max(0, billing.remaining - payment.amount);
+    if (!billing.limited) remaining = math.max(0, billing.remaining - payment.amount);
   }
   if (!context.mounted) return;
   await showReceiptActions(context, payment, remaining);
@@ -334,7 +334,12 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'المتبقي على المريض: ${Fmt.iqd(widget.billing.remaining)}',
+                    widget.billing.limited
+                        ? (widget.billing.current == null
+                              ? 'ماكو قسط مستحق'
+                              : 'القسط الحالي: ${Fmt.iqd(widget.billing.current!.installment.amount - widget.billing.current!.covered)}'
+                                    ' · موعده ${Fmt.date(widget.billing.current!.installment.dueDate)}')
+                        : 'المتبقي على المريض: ${Fmt.iqd(widget.billing.remaining)}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -345,7 +350,7 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                   onChanged: (_) => setState(() {}),
                   validator: (v) {
                     if (v == null || v <= 0) return 'أدخل المبلغ';
-                    if (v > widget.billing.remaining) return 'أكبر من المتبقي';
+                    if (!widget.billing.limited && v > widget.billing.remaining) return 'أكبر من المتبقي';
                     return null;
                   },
                 ),

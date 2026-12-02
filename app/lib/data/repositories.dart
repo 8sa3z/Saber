@@ -220,22 +220,74 @@ class AppointmentsRepo {
 // الدفعات
 // =====================================================================
 class PatientBilling {
-  PatientBilling({required this.plan, required this.installments, required this.payments});
+  PatientBilling({
+    required this.plan,
+    required this.installments,
+    required this.payments,
+    this.limited = false,
+    this.window = const [],
+    this.hasPlan = false,
+    this.fullyPaid = false,
+    this.limitedOverdue = 0,
+  });
   final PaymentPlan? plan;
   final List<Installment> installments;
   final List<Payment> payments;
 
+  /// للسكرتارية والمساعد: بدون مجاميع، والأقساط السابق والحالي والقادم فقط
+  final bool limited;
+  final List<InstallmentView> window;
+  final bool hasPlan;
+  final bool fullyPaid;
+  final int limitedOverdue;
+
+  bool get planExists => limited ? hasPlan : plan != null;
   int get paid => payments.where((p) => !p.isCancelled).fold(0, (s, p) => s + p.amount);
   int get total => plan?.totalCost ?? 0;
   int get remaining => math.max(0, total - paid);
-  List<InstallmentView> get schedule => allocateInstallments(installments, paid);
-  int get overdueAmount => schedule
-      .where((v) => v.state == InstallmentState.overdue)
-      .fold(0, (s, v) => s + v.installment.amount - v.covered);
+  bool get canPay => limited ? hasPlan && !fullyPaid : plan != null && remaining > 0;
+  List<InstallmentView> get schedule => limited ? window : allocateInstallments(installments, paid);
+  int get overdueAmount => limited
+      ? limitedOverdue
+      : schedule
+            .where((v) => v.state == InstallmentState.overdue)
+            .fold(0, (s, v) => s + v.installment.amount - v.covered);
+
+  /// القسط الحالي (أول قسط غير مكتمل)
+  InstallmentView? get current => schedule.where((v) => v.state != InstallmentState.paid).firstOrNull;
 }
 
 final patientBillingProvider = FutureProvider.autoDispose.family<PatientBilling, String>((ref, pid) async {
   ref.watch(paymentsTickProvider);
+  final profile = await ref.watch(currentProfileProvider.future);
+  if (profile == null || !profile.isDoctor) {
+    // الكادر: نافذة الأقساط من الخادم + الدفعات المسموحة (آخر دفعة ودفعات اليوم)
+    final r = await Future.wait(<Future<dynamic>>[
+      supa.rpc('patient_installments_window', params: {'p_patient_id': pid}),
+      supa.from('payment_details').select().eq('patient_id', pid).order('receipt_no', ascending: false),
+      supa.from('patient_financials').select('payment_state, overdue_amount').eq('patient_id', pid).maybeSingle(),
+    ]);
+    final fin = r[2] as Map<String, dynamic>?;
+    final state = fin?['payment_state'] as String? ?? 'no_plan';
+    return PatientBilling(
+      plan: null,
+      installments: const [],
+      payments: (r[1] as List).map((e) => Payment.fromJson(e as Map<String, dynamic>)).toList(),
+      limited: true,
+      hasPlan: state != 'no_plan',
+      fullyPaid: state == 'paid',
+      limitedOverdue: (fin?['overdue_amount'] as num?)?.toInt() ?? 0,
+      window: [
+        for (final w in (r[0] as List).cast<Map<String, dynamic>>())
+          InstallmentView(Installment.fromJson(w), switch (w['state']) {
+            'paid' => InstallmentState.paid,
+            'overdue' => InstallmentState.overdue,
+            'partial' => InstallmentState.partial,
+            _ => InstallmentState.upcoming,
+          }, (w['covered'] as num).toInt()),
+      ],
+    );
+  }
   final results = await Future.wait([
     supa.from('payment_plans').select().eq('patient_id', pid).maybeSingle(),
     supa.from('installments').select().eq('patient_id', pid).order('seq', ascending: true),
@@ -340,10 +392,9 @@ class PaymentsRepo {
       supa.rpc('cancel_payment', params: {'p_payment_id': id, 'p_reason': reason});
 
   /// المتبقي على المريض بعد هذه الدفعة (للوصل)
-  static Future<int> remainingFor(String patientId) async {
-    final row = await supa.from('patient_financials').select('remaining').eq('patient_id', patientId).single();
-    return (row['remaining'] as num).toInt();
-  }
+  /// المتبقي بعد وصل معين (يُطبع على الوصل) — يحسبه الخادم لكل الكادر
+  static Future<int> remainingAfterReceipt(String paymentId) async =>
+      ((await supa.rpc('receipt_remaining', params: {'p_payment_id': paymentId})) as num?)?.toInt() ?? 0;
 }
 
 // =====================================================================

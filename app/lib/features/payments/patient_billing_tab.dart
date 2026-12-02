@@ -23,7 +23,7 @@ class PatientBillingTab extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(patientBillingProvider(patient.id))),
       data: (b) => Scaffold(
-        floatingActionButton: profile.canRecordPayments && b.plan != null && b.remaining > 0
+        floatingActionButton: profile.canRecordPayments && b.canPay
             ? FloatingActionButton.extended(
                 heroTag: 'pay-${patient.id}',
                 onPressed: () => showRecordPaymentDialog(context, patient, b),
@@ -39,7 +39,7 @@ class PatientBillingTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (b.plan == null)
+                  if (!b.planExists)
                     SectionCard(
                       title: 'خطة الدفع',
                       icon: Icons.request_quote_outlined,
@@ -55,7 +55,9 @@ class PatientBillingTab extends ConsumerWidget {
                             : null,
                       ),
                     )
-                  else ...[
+                  else if (b.limited) ...[
+                    _LimitedBilling(billing: b),
+                  ] else ...[
                     ResponsiveGrid(
                       minItemWidth: 180,
                       children: [
@@ -105,7 +107,7 @@ class PatientBillingTab extends ConsumerWidget {
                   ],
                   const SizedBox(height: 16),
                   SectionCard(
-                    title: 'الدفعات المسجلة (${b.payments.length})',
+                    title: b.limited ? 'آخر الدفعات' : 'الدفعات المسجلة (${b.payments.length})',
                     icon: Icons.receipt_long_outlined,
                     child: b.payments.isEmpty
                         ? const Padding(padding: EdgeInsets.all(12), child: Text('لا توجد دفعات'))
@@ -180,10 +182,7 @@ class PaymentTile extends ConsumerWidget {
   final bool showPatient;
   final VoidCallback? onTapPatient;
 
-  Future<int> _remaining(WidgetRef ref) async {
-    final PatientBilling b = billing ?? await ref.read(patientBillingProvider(payment.patientId).future);
-    return remainingAfter(payment, b);
-  }
+  Future<int> _remaining(WidgetRef ref) => PaymentsRepo.remainingAfterReceipt(payment.id);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -352,4 +351,93 @@ Future<void> _editAmount(BuildContext context, Payment p) async {
   reason.dispose();
   if (result == null || !context.mounted) return;
   await runAction(context, () => PaymentsRepo.updateAmount(p.id, result.$1, result.$2), success: 'تم تصحيح المبلغ');
+}
+
+/// عرض الكادر: القسط السابق والحالي والقادم فقط، بدون الكلفة الكلية أو المتبقي
+class _LimitedBilling extends StatelessWidget {
+  const _LimitedBilling({required this.billing});
+  final PatientBilling billing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final b = billing;
+    final cur = b.current;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ResponsiveGrid(
+          minItemWidth: 200,
+          children: [
+            StatTile(
+              label: 'القسط الحالي',
+              value: cur == null ? '—' : Fmt.iqd(cur.installment.amount - cur.covered),
+              icon: Icons.event_note_outlined,
+              color: cur?.state == InstallmentState.overdue ? AppColors.danger : AppColors.info,
+            ),
+            StatTile(
+              label: 'موعده',
+              value: cur == null ? (b.fullyPaid ? 'مسدد بالكامل' : '—') : Fmt.date(cur.installment.dueDate),
+              icon: Icons.calendar_today_outlined,
+            ),
+            if (b.overdueAmount > 0)
+              StatTile(
+                label: 'متأخر',
+                value: Fmt.iqd(b.overdueAmount),
+                icon: Icons.warning_amber_rounded,
+                color: AppColors.danger,
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: 'الأقساط',
+          icon: Icons.calendar_view_month_outlined,
+          child: b.window.isEmpty
+              ? const Padding(padding: EdgeInsets.all(12), child: Text('ماكو أقساط'))
+              : Column(
+                  children: [
+                    for (final v in b.window)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: _stateColor(v.state).withValues(alpha: 0.13),
+                          child: Icon(_stateIcon(v.state), color: _stateColor(v.state), size: 20),
+                        ),
+                        title: Text(
+                          v == cur
+                              ? 'القسط الحالي'
+                              : (cur != null && v.installment.seq < cur.installment.seq
+                                    ? 'القسط السابق'
+                                    : 'القسط القادم'),
+                          style: TextStyle(fontWeight: v == cur ? FontWeight.w700 : FontWeight.w500),
+                        ),
+                        subtitle: Text('${Fmt.date(v.installment.dueDate)} · ${_stateLabel(v.state)}'),
+                        trailing: Text(Fmt.iqd(v.installment.amount), style: t.textTheme.titleSmall),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  static Color _stateColor(InstallmentState s) => switch (s) {
+    InstallmentState.paid => AppColors.success,
+    InstallmentState.overdue => AppColors.danger,
+    InstallmentState.partial => AppColors.warning,
+    InstallmentState.upcoming => AppColors.info,
+  };
+  static IconData _stateIcon(InstallmentState s) => switch (s) {
+    InstallmentState.paid => Icons.check,
+    InstallmentState.overdue => Icons.warning_amber_rounded,
+    InstallmentState.partial => Icons.timelapse,
+    InstallmentState.upcoming => Icons.schedule,
+  };
+  static String _stateLabel(InstallmentState s) => switch (s) {
+    InstallmentState.paid => 'مدفوع',
+    InstallmentState.overdue => 'متأخر',
+    InstallmentState.partial => 'مدفوع جزئياً',
+    InstallmentState.upcoming => 'قادم',
+  };
 }
