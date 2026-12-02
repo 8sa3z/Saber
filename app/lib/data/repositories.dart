@@ -214,7 +214,6 @@ class AppointmentsRepo {
       .from('appointments')
       .update({'status': status.db, 'cancel_reason': status == AppointmentStatus.cancelled ? reason : null})
       .eq('id', id);
-
 }
 
 // =====================================================================

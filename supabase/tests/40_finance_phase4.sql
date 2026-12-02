@@ -16,6 +16,8 @@ begin if p_cond then raise notice 'PASS: %', p_label; else raise exception 'FAIL
 
 -- تجهيز: رصيد افتتاحي قبل يومين
 update accounts set opening_date = baghdad_today() - 2, opening_balance = case kind when 'cash_iqd' then 1000000 when 'cash_usd' then 500 else 0 end;
+-- صندوق الدولار موقوف افتراضياً؛ نفعّله هنا حتى نختبر منطق الدولار (يبقى مدعوم إذا رجّعه الطبيب)
+update accounts set is_active = true where kind = 'cash_usd';
 
 -- السكرتارية تسجل مصروفاً وترى مصروفاتها فقط
 select pg_temp.as_user('sec@test');

@@ -216,7 +216,7 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
               initialValue: _kind,
               decoration: const InputDecoration(labelText: 'النوع'),
               items: [
-                for (final k in const ['cash_iqd', 'cash_usd', 'zaincash', 'card', 'bank', 'other'])
+                for (final k in const ['cash_iqd', 'zaincash', 'card', 'bank', 'other'])
                   DropdownMenuItem(value: k, child: Text(accountKindLabel(k))),
               ],
               onChanged: isEdit
@@ -225,15 +225,6 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                       _kind = v!;
                       if (_kind == 'cash_usd') _currency = 'USD';
                     }),
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'IQD', label: Text('دينار')),
-                ButtonSegment(value: 'USD', label: Text('دولار')),
-              ],
-              selected: {_currency},
-              onSelectionChanged: isEdit ? null : (s) => setState(() => _currency = s.first),
             ),
             const SizedBox(height: 12),
             MoneyField(controller: _opening, label: 'الرصيد الافتتاحي', currency: _currency),

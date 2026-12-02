@@ -217,7 +217,8 @@ class _PurchaseDialog extends ConsumerStatefulWidget {
 
 class _PurchaseDialogState extends ConsumerState<_PurchaseDialog> {
   late String? _supplier = widget.supplierId ?? widget.item?.supplierId;
-  late String _currency = widget.item?.lastPriceCurrency ?? 'IQD';
+  // الشراء بالدينار فقط
+  final String _currency = 'IQD';
   final _rate = TextEditingController();
   final _invoice = TextEditingController();
   DateTime _date = Baghdad.today();
@@ -255,30 +256,6 @@ class _PurchaseDialogState extends ConsumerState<_PurchaseDialog> {
                 decoration: const InputDecoration(labelText: 'المورد'),
                 items: [for (final s in sups) DropdownMenuItem(value: s.id, child: Text(s.name))],
                 onChanged: (v) => setState(() => _supplier = v),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'IQD', label: Text('دينار')),
-                      ButtonSegment(value: 'USD', label: Text('دولار')),
-                    ],
-                    selected: {_currency},
-                    onSelectionChanged: (s) => setState(() => _currency = s.first),
-                  ),
-                  const SizedBox(width: 12),
-                  if (_currency == 'USD')
-                    Expanded(
-                      child: TextField(
-                        controller: _rate,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: _num,
-                        onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(labelText: 'سعر الصرف', isDense: true),
-                      ),
-                    ),
-                ],
               ),
               const SizedBox(height: 12),
               Row(
