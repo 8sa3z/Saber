@@ -9,6 +9,7 @@ import '../features/auth/login_screen.dart';
 import '../features/finance/finance_screen.dart';
 import '../features/clinical/session_editor_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/inventory/inventory_screen.dart';
 import '../features/patients/patient_detail_screen.dart';
 import '../features/patients/patient_form_screen.dart';
 import '../features/patients/patients_screen.dart';
@@ -111,6 +112,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/expenses',
             redirect: (_, _) => _roleOnly(ref, {StaffRole.secretary}),
             pageBuilder: (_, _) => const NoTransitionPage(child: SecretaryExpensesScreen()),
+          ),
+          GoRoute(
+            path: '/inventory',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor, StaffRole.assistant}),
+            pageBuilder: (_, s) => NoTransitionPage(
+              child: InventoryScreen(
+                key: ValueKey(s.uri.query),
+                initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: 'items/:id',
+                builder: (_, s) => InventoryItemScreen(itemId: s.pathParameters['id']!),
+              ),
+            ],
           ),
           GoRoute(
             path: '/admin/users',

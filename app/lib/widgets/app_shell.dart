@@ -21,7 +21,6 @@ class NavItem {
 }
 
 /// أقسام التطبيق — كل قسم يظهر فقط لمن عنده صلاحية عليه.
-/// المراحل القادمة (السجل السريري، المالية، المخزون...) تضاف هنا.
 const navItems = <NavItem>[
   NavItem('/', 'الرئيسية', Icons.space_dashboard_outlined, Icons.space_dashboard),
   NavItem('/patients', 'المرضى', Icons.people_alt_outlined, Icons.people_alt),
@@ -29,6 +28,13 @@ const navItems = <NavItem>[
   NavItem('/payments', 'الدفعات', Icons.receipt_long_outlined, Icons.receipt_long),
   NavItem('/finance', 'المالية', Icons.account_balance_outlined, Icons.account_balance, roles: {StaffRole.doctor}),
   NavItem('/expenses', 'المصروفات', Icons.receipt_outlined, Icons.receipt, roles: {StaffRole.secretary}),
+  NavItem(
+    '/inventory',
+    'المخزن',
+    Icons.inventory_2_outlined,
+    Icons.inventory_2,
+    roles: {StaffRole.doctor, StaffRole.assistant},
+  ),
   NavItem('/admin/users', 'الحسابات', Icons.manage_accounts_outlined, Icons.manage_accounts, roles: {StaffRole.doctor}),
   NavItem('/admin/audit', 'سجل النشاط', Icons.history_outlined, Icons.history, roles: {StaffRole.doctor}),
   NavItem('/settings', 'الإعدادات', Icons.settings_outlined, Icons.settings),
@@ -41,6 +47,8 @@ class AppShell extends ConsumerWidget {
   final String location;
 
   static const _mobilePrimary = ['/', '/patients', '/appointments', '/payments'];
+  // المساعد لا يسجل دفعات، فالمخزن أهم له بالشريط السفلي
+  static const _mobilePrimaryAssistant = ['/', '/patients', '/appointments', '/inventory'];
 
   int _indexFor(List<NavItem> items) {
     var best = 0;
@@ -91,7 +99,8 @@ class AppShell extends ConsumerWidget {
       );
     }
 
-    final primary = items.where((n) => _mobilePrimary.contains(n.path)).toList();
+    final primaryPaths = profile.role == StaffRole.assistant ? _mobilePrimaryAssistant : _mobilePrimary;
+    final primary = items.where((n) => primaryPaths.contains(n.path)).toList();
     final idx = _indexFor(items);
     final selectedPath = items[idx].path;
     var bottomIdx = primary.indexWhere((n) => n.path == selectedPath);
