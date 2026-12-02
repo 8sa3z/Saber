@@ -55,3 +55,17 @@ select pg_temp.as_user('sec@test');
 select pg_temp.expect_error($$select delete_patient((select id from patients limit 1))$$, 'secretary cannot hard-delete');
 reset role;
 \echo STAGES_ARCHIVE_TESTS_DONE
+
+-- حذف الموعد
+select pg_temp.as_user('sec@test');
+insert into appointments (patient_id, starts_at, ends_at) select id, now() + interval '9 days', now() + interval '9 days 15 min' from patients where not is_archived limit 1;
+delete from appointments where starts_at > now() + interval '8 days' and starts_at < now() + interval '10 days';
+select pg_temp.expect(not exists (select 1 from appointments where starts_at > now() + interval '8 days' and starts_at < now() + interval '10 days'), 'secretary can delete an appointment');
+reset role;
+select pg_temp.expect(exists (select 1 from audit_log where table_name = 'appointments' and action = 'delete'), 'appointment deletion is audited');
+create temp table t_appt_count as select count(*) as n from appointments;
+grant select on t_appt_count to authenticated;
+select pg_temp.as_user('asst@test');
+delete from appointments;
+reset role;
+select pg_temp.expect((select count(*) from appointments) = (select n from t_appt_count), 'assistant cannot delete appointments');

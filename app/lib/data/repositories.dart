@@ -207,12 +207,14 @@ class AppointmentsRepo {
     }
   }
 
+  /// حذف نهائي (حجز غلط أو مكرر) — للطبيب والسكرتارية
+  static Future<void> delete(String id) => supa.from('appointments').delete().eq('id', id);
+
   static Future<void> setStatus(String id, AppointmentStatus status, {String? reason}) => supa
       .from('appointments')
       .update({'status': status.db, 'cancel_reason': status == AppointmentStatus.cancelled ? reason : null})
       .eq('id', id);
 
-  static Future<void> delete(String id) => supa.from('appointments').delete().eq('id', id);
 }
 
 // =====================================================================

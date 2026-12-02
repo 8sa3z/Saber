@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../core/permissions.dart';
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../data/repositories.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
@@ -213,6 +214,28 @@ Future<void> showAppointmentSheet(BuildContext context, WidgetRef ref, Appointme
                   },
                   icon: const Icon(Icons.edit_calendar_outlined),
                   label: const Text('تعديل الموعد'),
+                ),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                  onPressed: () async {
+                    final ok = await confirmDialog(
+                      c,
+                      'حذف الموعد',
+                      'ينحذف موعد ${appt.patientName ?? ''} (${Fmt.dateLong(appt.startsAt)} الساعة ${Fmt.time(appt.startsAt)}) نهائياً. '
+                          'إذا المريض بس اعتذر، الأفضل «إلغاء» حتى يبقى بالسجل.',
+                      confirm: 'حذف',
+                      danger: true,
+                    );
+                    if (!ok || !c.mounted) return;
+                    final done = await runAction(c, () => AppointmentsRepo.delete(appt.id), success: 'انحذف الموعد');
+                    if (done) {
+                      ref.read(appointmentsTickProvider.notifier).bump();
+                      if (c.mounted) Navigator.pop(c);
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('حذف الموعد'),
                 ),
               ],
             ],
