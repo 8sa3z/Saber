@@ -57,6 +57,8 @@ class BackupRepo {
   static Future<Map<String, dynamic>> fetch(String id) async =>
       ((await supa.rpc('get_backup', params: {'p_id': id})) as Map).cast<String, dynamic>();
 
+  static Future<void> resetClinic() => supa.rpc('reset_clinic_data', params: {'p_confirm': 'تصفير'});
+
   static Future<Map<String, dynamic>> restore(Map<String, dynamic> data) async =>
       ((await supa.rpc('restore_backup', params: {'p_data': data, 'p_confirm': 'استرجاع'})) as Map)
           .cast<String, dynamic>();
@@ -193,6 +195,63 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     await _restore(data, 'الملف ${f.name}');
   }
 
+  Future<void> _resetClinic() async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setD) => AlertDialog(
+          icon: const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 40),
+          title: const Text('تصفير بيانات العيادة'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('كل المرضى والمواعيد والدفعات والجلسات والمصروفات والمخزن راح تنمسح.'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: c,
+                  onChanged: (_) => setD(() {}),
+                  decoration: const InputDecoration(labelText: 'للتأكيد اكتب: تصفير'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: c.text.trim() == 'تصفير' ? () => Navigator.pop(d, true) : null,
+              child: const Text('تصفير'),
+            ),
+          ],
+        ),
+      ),
+    );
+    c.dispose();
+    if (ok != true) return;
+    await _run('جارٍ التصفير… لا تسكّر الصفحة', () async {
+      await BackupRepo.resetClinic();
+      ref.invalidate(backupsProvider);
+      for (final p in [
+        appointmentsTickProvider,
+        patientsTickProvider,
+        paymentsTickProvider,
+        sessionsTickProvider,
+        mediaTickProvider,
+        financeTickProvider,
+        inventoryTickProvider,
+        messagesTickProvider,
+        notificationsTickProvider,
+      ]) {
+        ref.read(p.notifier).bump();
+      }
+      if (mounted) showSnack(context, 'تم التصفير. انحفظت نسخة أمان قبلها');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -287,6 +346,45 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                           ],
                         );
                       },
+                    ),
+                    const SizedBox(height: 28),
+                    Card(
+                      color: AppColors.danger.withValues(alpha: 0.06),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: AppColors.danger.withValues(alpha: 0.3)),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.restart_alt, color: AppColors.danger),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'تصفير بيانات العيادة',
+                                  style: t.textTheme.titleMedium?.copyWith(color: AppColors.danger),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'يمسح كل المرضى والمواعيد والدفعات والجلسات والمصروفات والمخزن، حتى تبدي من الصفر (مثلاً بعد التجربة). '
+                              'يبقى: حسابات الموظفين، الإعدادات، مراحل العلاج، الحسابات المالية والتصنيفات. '
+                              'قبل التصفير تنحفظ نسخة «أمان» تلقائياً.',
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                              onPressed: _busy ? null : _resetClinic,
+                              icon: const Icon(Icons.delete_sweep_outlined),
+                              label: const Text('تصفير البيانات'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),

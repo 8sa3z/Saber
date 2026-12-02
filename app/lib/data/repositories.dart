@@ -281,6 +281,10 @@ final overduePatientsProvider = FutureProvider.autoDispose<List<Patient>>((ref) 
 });
 
 class PaymentsRepo {
+  /// تصحيح مبلغ دفعة (الطبيب فقط) مع سبب
+  static Future<void> updateAmount(String paymentId, int amount, String reason) =>
+      supa.rpc('update_payment_amount', params: {'p_payment_id': paymentId, 'p_amount': amount, 'p_reason': reason});
+
   static Future<void> setPlan({
     required String patientId,
     required bool full,

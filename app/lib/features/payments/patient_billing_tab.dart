@@ -243,6 +243,8 @@ class PaymentTile extends ConsumerWidget {
                   await ReceiptPrinter.printReceipt(p, rem, ReceiptSize.roll80);
                 case 'share':
                   await ReceiptPrinter.shareReceipt(p, rem, ReceiptSize.a5);
+                case 'amount':
+                  await _editAmount(context, p);
                 case 'cancel':
                   final reason = await askReason(
                     context,
@@ -272,6 +274,11 @@ class PaymentTile extends ConsumerWidget {
                 value: 'share',
                 child: ListTile(leading: Icon(Icons.share_outlined), title: Text('مشاركة PDF')),
               ),
+              if (profile.isDoctor && !cancelled)
+                const PopupMenuItem(
+                  value: 'amount',
+                  child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('تصحيح المبلغ')),
+                ),
               if (profile.canCancelPayments && !cancelled)
                 const PopupMenuItem(
                   value: 'cancel',
@@ -286,4 +293,63 @@ class PaymentTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// تصحيح مبلغ دفعة انكتب غلط (الطبيب فقط)
+Future<void> _editAmount(BuildContext context, Payment p) async {
+  final amount = TextEditingController();
+  final reason = TextEditingController();
+  final result = await showDialog<(int, String)>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setD) {
+        final v = Fmt.parseAmount(amount.text);
+        final ok = v != null && v > 0 && v != p.amount && reason.text.trim().isNotEmpty;
+        return AlertDialog(
+          title: Text('تصحيح مبلغ وصل ${p.receiptNo}'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('المبلغ المسجل حالياً: ${Fmt.iqd(p.amount)}'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amount,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setD(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'المبلغ الصحيح',
+                    suffixText: 'د.ع',
+                    helperText: v == null ? null : Fmt.iqd(v),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reason,
+                  onChanged: (_) => setD(() {}),
+                  decoration: const InputDecoration(labelText: 'السبب', hintText: 'مثال: دفعوا 500 وانكتب 600'),
+                ),
+                const SizedBox(height: 8),
+                Text('التعديل ينسجل بسجل النشاط مع المبلغ القديم والجديد.', style: Theme.of(c).textTheme.bodySmall),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: ok ? () => Navigator.pop(c, (v, reason.text.trim())) : null,
+              child: const Text('حفظ'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  amount.dispose();
+  reason.dispose();
+  if (result == null || !context.mounted) return;
+  await runAction(context, () => PaymentsRepo.updateAmount(p.id, result.$1, result.$2), success: 'تم تصحيح المبلغ');
 }
