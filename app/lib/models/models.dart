@@ -51,6 +51,9 @@ class Patient {
     this.age,
     this.guardianPhone,
     this.address,
+    this.referralSource,
+    this.portalToken,
+    this.nextDueAmount,
     this.medicalNotes,
     this.applianceType,
     this.jaw,
@@ -81,6 +84,9 @@ class Patient {
   final int? age;
   final String? guardianPhone;
   final String? address;
+  final String? referralSource;
+  final String? portalToken;
+  final int? nextDueAmount;
   final String? medicalNotes;
   final ApplianceType? applianceType;
   final JawType? jaw;
@@ -140,6 +146,9 @@ class Patient {
     age: j['age'] as int?,
     guardianPhone: j['guardian_phone'] as String?,
     address: j['address'] as String?,
+    referralSource: j['referral_source'] as String?,
+    portalToken: j['portal_token'] as String?,
+    nextDueAmount: (j['next_due_amount'] as num?)?.toInt(),
     medicalNotes: j['medical_notes'] as String?,
     applianceType: j['appliance_type'] == null ? null : ApplianceType.values.byName(j['appliance_type'] as String),
     jaw: j['jaw'] == null ? null : JawType.values.byName(j['jaw'] as String),

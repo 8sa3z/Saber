@@ -30,6 +30,34 @@ select pg_temp.expect((select amount from payments where id = (select id from t_
 select pg_temp.expect((select notes from payments where id = (select id from t_pay)) like '%تصحيح المبلغ%', 'correction noted on the payment');
 select pg_temp.expect(exists (select 1 from audit_log where action = 'payment_amount_corrected'), 'correction in audit log');
 
+-- لوحة الأرقام
+select pg_temp.expect((select jsonb_array_length(clinic_stats(6) -> 'months')) = 6, 'stats cover 6 months');
+select pg_temp.expect((select jsonb_array_length(clinic_stats(6) -> 'expected')) = 6, 'expected income for next 6 months');
+select pg_temp.expect((select (clinic_stats(6) ->> 'overdue_total')::bigint) >= 0, 'overdue total computed');
+-- عرض السعر
+insert into treatment_quotes (patient_id, appliance, duration_months, total_cost, down_payment, installments_count)
+values ((select patient_id from t_pay), 'معدني', 18, 1500000, 300000, 12);
+update treatment_quotes set signer_name = 'ولي الأمر', signature_png = 'iVBORw0KGgo=', signed_at = now();
+select pg_temp.expect_error($$update treatment_quotes set total_cost = 1$$, 'signed quote is locked');
+select pg_temp.expect_error($$delete from treatment_quotes$$, 'signed quote cannot be deleted');
+-- رابط المريض
+select pg_temp.expect(length(portal_link_token((select patient_id from t_pay))) = 64, 'portal token generated');
+select pg_temp.expect(portal_link_token((select patient_id from t_pay)) = (select portal_token from patients where id = (select patient_id from t_pay)), 'same token returned');
+reset role;
+create temp table t_tok as select portal_token as t from patients where portal_token is not null limit 1;
+grant select on t_tok to anon;
+set role anon;
+select pg_temp.expect((select portal_info((select t from t_tok)) ->> 'first_name') is not null, 'anon reads portal with token');
+select pg_temp.expect(portal_info('wrong-token-wrong-token-wrong-token-xx') is null, 'wrong token returns nothing');
+select pg_temp.expect_error($$select count(*) from patients$$, 'anon cannot read patients');
+reset role;
+select pg_temp.as_user('sec@test');
+select pg_temp.expect_error($$select clinic_stats()$$, 'secretary cannot see stats');
+select pg_temp.expect((select count(*) from treatment_quotes) = 0, 'secretary cannot see quotes');
+select revoke_portal_token((select id from patients where portal_token is not null limit 1));
+reset role;
+select pg_temp.as_user('doctor@test');
+
 -- التصفير
 select pg_temp.expect_error($$select reset_clinic_data('نعم')$$, 'reset needs typed confirmation');
 select reset_clinic_data('تصفير');

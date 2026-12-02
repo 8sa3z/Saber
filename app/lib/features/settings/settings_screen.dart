@@ -62,6 +62,12 @@ class SettingsScreen extends ConsumerWidget {
                           onTap: () => context.go('/inventory'),
                         ),
                         ListTile(
+                          leading: const Icon(Icons.insights_outlined),
+                          title: const Text('الأرقام'),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => context.go('/stats'),
+                        ),
+                        ListTile(
                           leading: const Icon(Icons.account_balance_outlined),
                           title: const Text('المالية والصندوق'),
                           trailing: const Icon(Icons.chevron_left),

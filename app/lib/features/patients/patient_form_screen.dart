@@ -23,6 +23,17 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
   final _phone = TextEditingController();
   final _guardian = TextEditingController();
   final _address = TextEditingController();
+  String? _source;
+  static const _sources = [
+    'انستغرام',
+    'فيسبوك',
+    'تيك توك',
+    'توصية مريض',
+    'قريب أو صديق',
+    'كوكل',
+    'مرّ من العيادة',
+    'أخرى',
+  ];
   final _medical = TextEditingController();
   final _duration = TextEditingController();
   Gender? _gender;
@@ -41,6 +52,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     _phone.text = p.phone;
     _guardian.text = p.guardianPhone ?? '';
     _address.text = p.address ?? '';
+    _source = p.referralSource;
     _medical.text = p.medicalNotes ?? '';
     _duration.text = p.expectedDurationMonths?.toString() ?? '';
     _gender = p.gender;
@@ -77,6 +89,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
       'phone': _cleanPhone(_phone.text),
       'guardian_phone': _guardian.text.trim().isEmpty ? null : _cleanPhone(_guardian.text),
       'address': _address.text.trim().isEmpty ? null : _address.text.trim(),
+      'referral_source': _source,
       'medical_notes': _medical.text.trim().isEmpty ? null : _medical.text.trim(),
       'appliance_type': _appliance?.name,
       'jaw': _jaw?.name,
@@ -212,6 +225,19 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                             labelText: 'العنوان',
                             prefixIcon: Icon(Icons.place_outlined),
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: _sources.contains(_source) || _source == null ? _source : 'أخرى',
+                          decoration: const InputDecoration(
+                            labelText: 'شلون سمع بالعيادة؟',
+                            prefixIcon: Icon(Icons.campaign_outlined),
+                          ),
+                          items: [
+                            const DropdownMenuItem(value: null, child: Text('غير محدد')),
+                            for (final s in _sources) DropdownMenuItem(value: s, child: Text(s)),
+                          ],
+                          onChanged: (v) => setState(() => _source = v),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(

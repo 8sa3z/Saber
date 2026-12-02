@@ -17,6 +17,7 @@ import '../features/patients/patient_form_screen.dart';
 import '../features/patients/patients_screen.dart';
 import '../features/payments/payments_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/stats/stats_screen.dart';
 import '../features/settings/stages_screen.dart';
 import '../models/models.dart';
 import '../widgets/app_shell.dart';
@@ -146,6 +147,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/backup',
             redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor}),
             pageBuilder: (_, _) => const NoTransitionPage(child: BackupScreen()),
+          ),
+          GoRoute(
+            path: '/stats',
+            redirect: (_, _) => _roleOnly(ref, {StaffRole.doctor}),
+            pageBuilder: (_, _) => const NoTransitionPage(child: StatsScreen()),
           ),
           GoRoute(
             path: '/admin/users',
