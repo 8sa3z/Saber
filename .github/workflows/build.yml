@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -51,6 +51,14 @@ jobs:
         with:
           name: saber-android-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK (رابط تنزيل ثابت)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk build/saber.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/saber.apk --target "$GITHUB_SHA" --title "تطبيق عيادة د. أحمد — أندرويد" \
+            --notes "نسخة الأندرويد. للتنصيب: نزّل saber.apk على الموبايل وافتحه، واسمح بالتثبيت من هذا المصدر إذا طلب."
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/build/web
