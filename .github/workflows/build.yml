@@ -1,20 +1,32 @@
-# يبني تطبيق الأندرويد (APK) ونسخة الويب متصلة بخادم العيادة الحقيقي.
-# الملفات تظهر بصفحة Actions ← آخر تشغيل ← Artifacts.
+# يبني تطبيق الأندرويد (APK) ونسخة الويب متصلة بخادم العيادة الحقيقي،
+# وينشر نسخة الويب على GitHub Pages: https://8sa3z.github.io/Saber/
+# ملف APK يظهر بصفحة Actions ← آخر تشغيل ← Artifacts.
 name: Build apps
 
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/build.yml']
+    paths: ['app/**', 'docs/**', '.github/workflows/build.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app
+    env:
+      PRIVACY_URL: https://8sa3z.github.io/Saber/privacy_policy.html
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,19 +37,32 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter --version
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Android APK
-        run: flutter build apk --release --dart-define-from-file=config/prod.json
+        run: flutter build apk --release --dart-define-from-file=config/prod.json --dart-define=PRIVACY_URL=$PRIVACY_URL
       - name: Web
-        run: flutter build web --release --dart-define-from-file=config/prod.json
+        run: |
+          flutter build web --release --base-href /Saber/ --dart-define-from-file=config/prod.json --dart-define=PRIVACY_URL=$PRIVACY_URL
+          cp ../docs/privacy_policy.html build/web/
+          cp build/web/index.html build/web/404.html
       - uses: actions/upload-artifact@v4
         with:
           name: saber-android-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: saber-web
           path: app/build/web
+
+  deploy-web:
+    needs: build
+    runs-on: ubuntu-latest
+    # يعمل بعد تفعيل GitHub Pages (Settings ← Pages ← Source: GitHub Actions)
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
