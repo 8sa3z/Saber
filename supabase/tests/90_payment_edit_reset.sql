@@ -50,6 +50,8 @@ set role anon;
 select pg_temp.expect((select portal_info((select t from t_tok)) ->> 'first_name') is not null, 'anon reads portal with token');
 select pg_temp.expect(portal_info('wrong-token-wrong-token-wrong-token-xx') is null, 'wrong token returns nothing');
 select pg_temp.expect_error($$select count(*) from patients$$, 'anon cannot read patients');
+select pg_temp.expect_error($$select add_stage('مرحلة من زائر')$$, 'anon cannot call staff functions');
+select pg_temp.expect_error($$select create_backup()$$, 'anon cannot call backup');
 reset role;
 select pg_temp.as_user('sec@test');
 select pg_temp.expect_error($$select clinic_stats()$$, 'secretary cannot see stats');
