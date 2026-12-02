@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
           token: t.token,
           notification: { title: n.title, body: n.body ?? '' },
           data: { link: n.link ?? '', kind: n.kind, id: n.id },
-          android: { priority: 'high', notification: { channel_id: 'clinic', sound: 'default' } },
+          android: { priority: 'high', notification: { sound: 'default' } },
           apns: { payload: { aps: { sound: 'default', badge: count ?? 1 } } },
         },
       }),
