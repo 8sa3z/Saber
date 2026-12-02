@@ -161,7 +161,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                   if (i > 0) const Divider(height: 1),
                                   PaymentTile(
                                     payment: list[i],
-                                    onTapPatient: () => context.push('/patients/${list[i].patientId}?tab=3'),
+                                    onTapPatient: () => context.push('/patients/${list[i].patientId}?tab=4'),
                                   ),
                                 ],
                               ],
@@ -214,7 +214,7 @@ class _OverdueList extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Card(
                     child: ListTile(
-                      onTap: () => context.push('/patients/${p.id}?tab=3'),
+                      onTap: () => context.push('/patients/${p.id}?tab=4'),
                       leading: const CircleAvatar(
                         backgroundColor: Color(0x1FC0392B),
                         foregroundColor: AppColors.danger,

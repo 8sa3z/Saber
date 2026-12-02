@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../appointments/appointment_form.dart';
 import '../appointments/appointment_widgets.dart';
 import '../clinical/clinical_tab.dart';
+import '../media/media_tab.dart';
 import '../payments/patient_billing_tab.dart';
 
 class PatientDetailScreen extends ConsumerWidget {
@@ -30,8 +31,8 @@ class PatientDetailScreen extends ConsumerWidget {
         body: ErrorView(error: e, onRetry: () => ref.invalidate(patientProvider(patientId))),
       ),
       data: (p) => DefaultTabController(
-        length: 4,
-        initialIndex: initialTab.clamp(0, 3),
+        length: 5,
+        initialIndex: initialTab.clamp(0, 4),
         child: Scaffold(
           appBar: AppBar(
             title: Text(p.fullName),
@@ -64,9 +65,12 @@ class PatientDetailScreen extends ConsumerWidget {
                 ),
             ],
             bottom: const TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
               tabs: [
                 Tab(text: 'الملف', icon: Icon(Icons.person_outline)),
                 Tab(text: 'السجل السريري', icon: Icon(Icons.assignment_outlined)),
+                Tab(text: 'الصور والأشعة', icon: Icon(Icons.photo_library_outlined)),
                 Tab(text: 'المواعيد', icon: Icon(Icons.event_outlined)),
                 Tab(text: 'الدفعات', icon: Icon(Icons.payments_outlined)),
               ],
@@ -76,6 +80,7 @@ class PatientDetailScreen extends ConsumerWidget {
             children: [
               _InfoTab(patient: p),
               ClinicalTab(patient: p),
+              MediaTab(patient: p),
               _AppointmentsTab(patient: p),
               PatientBillingTab(patient: p),
             ],

@@ -6,8 +6,13 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../data/clinical_repo.dart';
 import '../../models/clinical.dart';
+import '../../models/media.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../data/media_repo.dart';
+import '../media/media_tab.dart';
+import '../media/media_viewer.dart';
+import '../media/media_widgets.dart';
 import 'dental_chart.dart';
 import 'record_pdf.dart';
 
@@ -15,7 +20,9 @@ enum TimelineFilter {
   all('الكل'),
   sessions('الجلسات'),
   teeth('تغييرات الأسنان'),
-  notes('الملاحظات');
+  notes('الملاحظات'),
+  photos('الصور'),
+  xrays('الأشعة');
 
   const TimelineFilter(this.label);
   final String label;
@@ -161,10 +168,6 @@ class _ClinicalTabState extends ConsumerState<ClinicalTab> {
                             ),
                             const SizedBox(width: 8),
                           ],
-                          Tooltip(
-                            message: 'الصور والأشعة تضاف في المرحلة الثالثة',
-                            child: ChoiceChip(label: const Text('الصور والأشعة'), selected: false, onSelected: null),
-                          ),
                         ],
                       ),
                     ),
@@ -181,11 +184,15 @@ class _ClinicalTabState extends ConsumerState<ClinicalTab> {
   }
 
   List<Widget> _timeline(List<ClinicalSession> desc, Profile profile) {
+    if (_filter == TimelineFilter.photos || _filter == TimelineFilter.xrays) {
+      return [_MediaTimeline(patientId: widget.patient.id, xrays: _filter == TimelineFilter.xrays)];
+    }
     final list = desc.where(
       (s) => switch (_filter) {
         TimelineFilter.all || TimelineFilter.sessions => true,
         TimelineFilter.teeth => s.teeth.isNotEmpty,
         TimelineFilter.notes => s.hasNotes,
+        TimelineFilter.photos || TimelineFilter.xrays => false,
       },
     );
     if (list.isEmpty) return [const EmptyState(message: 'لا يوجد شيء لعرضه', icon: Icons.timeline)];
@@ -438,6 +445,7 @@ class _SessionCard extends StatelessWidget {
                             ),
                           ),
                       ],
+                      if (showDetails) SessionMediaStrip(patientId: s.patientId, sessionId: s.id),
                       if (showDetails && s.nextAppointmentAt != null)
                         line(
                           Icons.event_repeat,
@@ -457,6 +465,64 @@ class _SessionCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// عرض الصور أو الأشعة ضمن التسلسل الزمني مرتبة حسب التاريخ
+class _MediaTimeline extends ConsumerWidget {
+  const _MediaTimeline({required this.patientId, required this.xrays});
+  final String patientId;
+  final bool xrays;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final all = ref.watch(patientMediaProvider(patientId));
+    return all.when(
+      loading: () => const LoadingView(),
+      error: (e, _) => ErrorView(error: e),
+      data: (media) {
+        final list = media.where((m) => m.kind.isXray == xrays).toList();
+        if (list.isEmpty) {
+          return EmptyState(message: xrays ? 'لا توجد أشعة' : 'لا توجد صور', icon: Icons.photo_library_outlined);
+        }
+        final byDate = <DateTime, List<PatientMedia>>{};
+        for (final m in list) {
+          byDate.putIfAbsent(m.takenOn, () => []).add(m);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final e in byDate.entries)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(Fmt.dateLong(e.key), style: t.textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in e.value)
+                            MediaThumb(
+                              media: m,
+                              size: 110,
+                              onTap: () => openMediaViewer(context, list, list.indexOf(m)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

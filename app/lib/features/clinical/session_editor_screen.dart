@@ -10,6 +10,8 @@ import '../../data/repositories.dart';
 import '../../models/clinical.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../media/media_tab.dart';
+import '../media/upload_dialog.dart';
 import 'dental_chart.dart';
 
 class SessionEditorScreen extends ConsumerWidget {
@@ -562,6 +564,19 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (!_isNew) ...[
+                  SectionCard(
+                    title: 'صور وأشعة الجلسة',
+                    icon: Icons.photo_library_outlined,
+                    trailing: TextButton.icon(
+                      onPressed: () => showMediaUploadDialog(context, widget.patient, sessionId: widget.existing!.id),
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                      label: const Text('إضافة'),
+                    ),
+                    child: SessionMediaStrip(patientId: widget.patient.id, sessionId: widget.existing!.id),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 // ---------------- الملاحظات
                 SectionCard(
                   title: 'الملاحظات',
